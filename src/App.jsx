@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { ShoppingBag, CreditCard, Search, ArrowLeft, ShieldCheck, Package, Truck } from 'lucide-react'
 
 export default function App() {
