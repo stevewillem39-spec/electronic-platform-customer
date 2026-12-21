@@ -42,7 +42,7 @@ export default function App() {
     setLoading(false)
 
     if (error) {
-      setMessage('تعذر إرسال الطلب. يرجى المحاولة مرة أخرى.')
+      setMessage('خطأ من قاعدة البيانات: ' + error.message)
       return
     }
 
