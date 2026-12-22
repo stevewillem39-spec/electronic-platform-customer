@@ -51,15 +51,7 @@ if (error || !data?.success || !data?.access_token) {
 setApproved(true)
 setMessage('تم تسجيل الدخول والتحقق من اعتماد البطاقة بنجاح.')
 
-      if (error) {
-        console.error('Engineer card verification error:', error)
-        setMessage('تعذر التحقق من البطاقة حالياً. يرجى المحاولة مرة أخرى.')
-        return
-      }
-
-      if (data === true) {
-        setApproved(true)
-        setMessage('تم التحقق من أن بطاقة المهندس معتمدة من الإدارة.')
+      
       } else {
         setMessage('لم يتم العثور على بطاقة معتمدة بهذا الرقم. إذا كان طلبك قيد المراجعة، يرجى الانتظار حتى موافقة الإدارة.')
       }
