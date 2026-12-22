@@ -36,9 +36,20 @@ export default function App() {
     setLoading(true)
 
     try {
-      const { data, error } = await supabase.rpc('check_engineer_card', {
-        p_card_number: cleanCardNumber
-      })
+      const { data, error } = await supabase.functions.invoke('salary-card-login', {
+  body: {
+    card_number: cleanCardNumber
+  }
+})
+
+if (error || !data?.success || !data?.access_token) {
+  console.error('Customer login error:', error || data?.error)
+  setMessage(data?.error || 'تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.')
+  return
+}
+
+setApproved(true)
+setMessage('تم تسجيل الدخول والتحقق من اعتماد البطاقة بنجاح.')
 
       if (error) {
         console.error('Engineer card verification error:', error)
