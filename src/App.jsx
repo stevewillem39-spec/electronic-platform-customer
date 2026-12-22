@@ -52,9 +52,7 @@ setApproved(true)
 setMessage('تم تسجيل الدخول والتحقق من اعتماد البطاقة بنجاح.')
 
       
-      } else {
-        setMessage('لم يتم العثور على بطاقة معتمدة بهذا الرقم. إذا كان طلبك قيد المراجعة، يرجى الانتظار حتى موافقة الإدارة.')
-      }
+      
     } catch (error) {
       console.error('Unexpected login error:', error)
       setMessage('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.')
