@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
   ArrowLeft, BadgeCheck, Check, ChevronLeft, CreditCard, Heart,
@@ -30,7 +30,12 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [products, setProducts] = useState([])
   const [selectedProduct, setSelectedProduct] = useState(null)
-  const [favorites, setFavorites] = useState([])
+  const [favorites, setFavorites] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('customer-favorites') || '[]') } catch { return [] }
+  })
+  useEffect(() => {
+    try { localStorage.setItem('customer-favorites', JSON.stringify(favorites)) } catch {}
+  }, [favorites])
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
   const [search, setSearch] = useState('')
