@@ -78,11 +78,23 @@ export default function App() {
         api('categories', {}, accessToken),
         api('products', {}, accessToken)
       ])
+      const latestProducts = productData.products || []
+      let adjustedCart = false
+      setCart(current => current.flatMap(item => {
+        const latest = latestProducts.find(product => product.id === item.id)
+        if (!latest || Number(latest.available_stock) < 1) {
+          adjustedCart = true
+          return []
+        }
+        const quantity = Math.min(Number(item.quantity) || 1, Number(latest.available_stock))
+        if (quantity !== item.quantity || item.selling_price !== latest.selling_price) adjustedCart = true
+        return [{ ...latest, quantity }]
+      }))
       setToken(accessToken)
       setCategories(categoryData.categories || [])
-      setProducts(productData.products || [])
+      setProducts(latestProducts)
       setPage('shop')
-      setMessage('')
+      setMessage(adjustedCart ? 'تم تحديث السلة حسب الأسعار والكميات المتوفرة حالياً.' : '')
     } catch (error) {
       setMessage(error.message || 'تعذر تسجيل الدخول حالياً')
     } finally {
