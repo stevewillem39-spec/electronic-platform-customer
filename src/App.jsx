@@ -46,6 +46,7 @@ export default function App() {
     try { localStorage.setItem('customer-cart', JSON.stringify(cart)) } catch {}
   }, [cart])
   const [orders, setOrders] = useState([])
+  const [selectedOrder, setSelectedOrder] = useState(null)
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
@@ -388,6 +389,7 @@ export default function App() {
                         <div className="order-items-heading"><b>تفاصيل المنتجات</b><span>{itemCount} قطعة</span></div>
                         <div className="order-lines">{(order.order_items || []).map((item, index) => <div className="order-line" key={item.id || index}><span>{item.product_name} <b>× {item.quantity}</b></span><strong>{money(item.subtotal)}</strong></div>)}</div>
                         <div className="order-total"><span>إجمالي الطلب</span><strong>{money(order.total)}</strong></div>
+                        <button className="order-detail-button" onClick={() => setSelectedOrder(order)}>عرض تفاصيل الطلب <ArrowLeft size={16} /></button>
                       </article>
                     )
                   })}
@@ -426,6 +428,33 @@ export default function App() {
         </div>
       )}
 
+      {selectedOrder && (
+        <div className="product-modal-backdrop order-detail-backdrop" onClick={() => setSelectedOrder(null)}>
+          <section className="order-detail-modal" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب" onClick={event => event.stopPropagation()}>
+            <button className="product-modal-close" onClick={() => setSelectedOrder(null)} aria-label="إغلاق"><X size={19} /></button>
+            <div className="order-detail-header"><span className="detail-eyebrow"><ClipboardList size={15} /> تفاصيل الطلب</span><h2>طلب رقم {selectedOrder.order_number}</h2><small>{new Date(selectedOrder.created_at).toLocaleString("ar-IQ", { dateStyle: "full", timeStyle: "short" })}</small><span className={"order-status status-" + selectedOrder.status}>{statusLabels[selectedOrder.status] || selectedOrder.status}</span></div>
+            {selectedOrder.status === "cancelled" ? <div className="order-cancelled"><X size={18} /><span><b>تم إلغاء هذا الطلب</b><small>يرجى التواصل مع إدارة المنصة عند الحاجة للمساعدة.</small></span></div> : (
+              <div className="detail-progress-wrap"><b className="detail-section-title">مسار الطلب</b><div className="order-progress detail-progress">
+                {[{key:"pending",label:"قيد المراجعة"},{key:"accepted",label:"تم القبول"},{key:"preparing",label:"قيد التجهيز"},{key:"ready",label:"جاهز للاستلام"},{key:"received",label:"تم الاستلام"}].map((step,index,steps) => {
+                  const currentStep = steps.findIndex(row => row.key === selectedOrder.status)
+                  return <div className={"progress-step" + (index < currentStep ? " completed" : "") + (index === currentStep ? " current" : "")} key={step.key}><span className="progress-marker">{index < currentStep ? <Check size={12} /> : index + 1}</span><small>{step.label}</small></div>
+                })}
+              </div><p className="detail-current-status">الحالة الحالية: <strong>{statusLabels[selectedOrder.status] || selectedOrder.status}</strong></p></div>
+            )}
+            <div className="detail-section"><div className="detail-section-heading"><b>المنتجات المطلوبة</b><span>{(selectedOrder.order_items || []).reduce((sum,item) => sum + Number(item.quantity || 0),0)} قطعة</span></div>
+              {(selectedOrder.order_items || []).map((item,index) => <div className="detail-item" key={item.id || index}><div className="detail-item-icon"><Package size={20} /></div><div className="detail-item-name"><b>{item.product_name}</b><small>الكمية: {item.quantity}</small></div><strong>{money(item.subtotal)}</strong></div>)}
+              {(!selectedOrder.order_items || !selectedOrder.order_items.length) && <p className="detail-empty">لا تتوفر تفاصيل المنتجات.</p>}
+            </div>
+            <div className="detail-total-row"><span>الإجمالي الكلي</span><strong>{money(selectedOrder.total)}</strong></div>
+            {(selectedOrder.customer_name || selectedOrder.customer_phone || selectedOrder.customer_address || selectedOrder.notes) && <div className="detail-section"><b className="detail-section-title">بيانات الاستلام</b><div className="detail-contact-grid">
+              {selectedOrder.customer_name && <div><UserRound size={16} /><span>الاسم</span><b>{selectedOrder.customer_name}</b></div>}
+              {selectedOrder.customer_phone && <div><Phone size={16} /><span>الهاتف</span><b dir="ltr">{selectedOrder.customer_phone}</b></div>}
+              {selectedOrder.customer_address && <div className="detail-address"><MapPin size={16} /><span>العنوان</span><b>{selectedOrder.customer_address}</b></div>}
+              {selectedOrder.notes && <div className="detail-address"><ClipboardList size={16} /><span>ملاحظات</span><b>{selectedOrder.notes}</b></div>}
+            </div></div>}
+          </section>
+        </div>
+      )}
       {token && <nav className="mobile-nav">
         <button className={page === 'shop' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('shop')}><Home size={20} /><span>الرئيسية</span></button>
         <button className={page === 'cart' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('cart')}><ShoppingCart size={20} /><span>السلة</span>{cartCount > 0 && <i>{cartCount}</i>}</button>
