@@ -462,7 +462,8 @@ export default function App() {
             <button className={favorites.includes(selectedProduct.id) ? "product-modal-favorite is-favorite" : "product-modal-favorite"} onClick={() => toggleFavorite(selectedProduct)} aria-label="تبديل المفضلة"><Heart size={19} fill={favorites.includes(selectedProduct.id) ? "currentColor" : "none"} /></button>
             <button className="product-modal-close" onClick={() => setSelectedProduct(null)} aria-label="إغلاق"><X size={19} /></button>
             <div className="product-modal-image">
-              {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} /> : <Package size={58} />}
+              {selectedProduct.image_url && <img src={selectedProduct.image_url} alt={selectedProduct.name} onError={event => event.currentTarget.parentElement.classList.add('image-failed')} />}
+              <div className="product-modal-image-fallback"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>
             </div>
             <div className="product-modal-content">
               <span className="product-modal-kicker">تفاصيل المنتج</span>
