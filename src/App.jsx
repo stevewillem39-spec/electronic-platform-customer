@@ -365,7 +365,8 @@ export default function App() {
                     <article className="product-card" key={product.id} onClick={() => setSelectedProduct(product)} role="button" tabIndex={0} onKeyDown={event => event.key === "Enter" && setSelectedProduct(product)} aria-label={"تفاصيل " + product.name}>
                       <div className="product-image">
                         <button className={favorites.includes(product.id) ? "favorite-button is-favorite" : "favorite-button"} onClick={event => { event.stopPropagation(); toggleFavorite(product) }} aria-label={favorites.includes(product.id) ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}><Heart size={17} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button>
-                        {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" /> : <div className="image-placeholder"><Package size={45} /></div>}
+                        {product.image_url && <img src={product.image_url} alt={product.name} loading="lazy" decoding="async" onError={event => event.currentTarget.parentElement.classList.add('image-failed')} />}
+                        <div className={product.image_url ? "image-placeholder fallback-placeholder" : "image-placeholder"}><Package size={45} /><small>الصورة غير متاحة</small></div>
                         <span className={Number(product.available_stock) > 0 ? 'stock-tag' : 'stock-tag unavailable'}>{Number(product.available_stock) > 0 ? 'متوفر' : 'نفد المخزون'}</span>
                         <span className="image-shine" />
                       </div>
