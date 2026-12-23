@@ -55,6 +55,7 @@ export default function App() {
     try { localStorage.setItem('customer-cart', JSON.stringify(cart)) } catch {}
   }, [cart])
   const [orders, setOrders] = useState([])
+  const [orderFilter, setOrderFilter] = useState('all')
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -261,6 +262,7 @@ export default function App() {
 
   const total = cart.reduce((sum, item) => sum + Number(item.selling_price || 0) * item.quantity, 0)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+  const filteredOrders = orderFilter === 'all' ? orders : orders.filter(order => order.status === orderFilter)
 
   return (
     <div dir="rtl" className="app-shell">
@@ -419,16 +421,20 @@ export default function App() {
                   <span><b>{orders.length}</b> طلبات مسجلة</span>
                   <button className="outline-button" onClick={showOrders}><RefreshCw size={15} /> تحديث الطلبات</button>
                 </div>
-                <div className="orders-list">
-                  {orders.map(order => {
+                <div className="order-filters" aria-label="تصفية الطلبات">
+                  {[['all','الكل'],['pending','بانتظار الموافقة'],['accepted','مقبول'],['preparing','قيد التجهيز'],['ready','جاهز للاستلام'],['received','مستلم'],['cancelled','ملغي']].map(([value,label]) => <button key={value} className={orderFilter === value ? 'order-filter active' : 'order-filter'} onClick={() => setOrderFilter(value)}>{label}<span>{value === 'all' ? orders.length : orders.filter(order => order.status === value).length}</span></button>)}
+                </div>
+                {filteredOrders.length ? <div className="orders-list">
+                  {filteredOrders.map(order => {
                     const cancelled = order.status === 'cancelled'
                     const itemCount = (order.order_items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0)
                     return (
-                      <article className="order-card" key={order.id}>
+                      <article className={order.status === 'ready' ? 'order-card order-card-ready' : 'order-card'} key={order.id}>
                         <div className="order-top">
                           <div><span className="order-number">طلب رقم {order.order_number}</span><small>{new Date(order.created_at).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
                           <span className={'order-status status-' + order.status}>{statusLabels[order.status] || order.status}</span>
                         </div>
+                        {order.status === 'ready' && <div className="order-ready-banner"><span className="order-ready-icon"><Check size={17} /></span><span><b>طلبك جاهز للاستلام</b><small>يمكنك استلام طلبك الآن. وصلك إشعار عند اكتمال التجهيز.</small></span></div>}
                         {cancelled && (
                           <div className="order-cancelled"><X size={17} /><span><b>تم إلغاء هذا الطلب</b><small>إذا كنت بحاجة للمساعدة، يرجى التواصل مع إدارة المنصة.</small></span></div>
                         )}
@@ -439,7 +445,7 @@ export default function App() {
                       </article>
                     )
                   })}
-                </div>
+                </div> : <EmptyState title="لا توجد طلبات بهذه الحالة" detail="جرّب اختيار حالة أخرى لعرض طلباتك." />}
               </div>
             ) : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
           )}
