@@ -33,3 +33,16 @@
 .login-emblem{background:linear-gradient(145deg,#e8f0e8,#d8e5d9);color:#315a43;box-shadow:inset 0 0 0 1px #c5d9c8}
 .security-note svg{color:#4f7b5d}
 @media(max-width:760px){.card-preview{height:155px;margin-bottom:22px;max-width:310px}.preview-top{height:42px}.preview-orbit{top:28px}.preview-chip{bottom:50px}.preview-band{height:40px}}
+
+
+/* Place the engineer-card number field directly on the illustrative card */
+.card-preview{height:194px;margin:0 auto 20px;transform:none;max-width:360px}
+.preview-band{height:59px;justify-content:flex-start;gap:10px;padding:7px 15px}
+.preview-band label{flex:0 0 auto;margin:0;color:#f5e7c9;font-size:10px;font-weight:800}
+.preview-band input{min-width:0;width:100%;height:36px;border:1px solid #d6c18d88;border-radius:8px;background:#ffffff12;color:#fff8e9;padding:0 10px;outline:none;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:1.5px;text-align:center}
+.preview-band input::placeholder{color:#f3e6ca99;letter-spacing:2px}
+.preview-band input:focus{border-color:#f1d99d;background:#ffffff20;box-shadow:0 0 0 3px #e6c77b22}
+.preview-dot{flex:0 0 9px}
+.card-preview>small{bottom:64px;right:12px}
+.login-form{margin-top:24px}
+@media(max-width:760px){.card-preview{height:177px;max-width:330px;margin-bottom:17px}.preview-band{height:54px}.preview-band input{height:33px;font-size:12px}.card-preview>small{bottom:59px}}
