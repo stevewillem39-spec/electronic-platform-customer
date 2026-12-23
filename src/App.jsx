@@ -39,7 +39,12 @@ export default function App() {
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
   const [search, setSearch] = useState('')
-  const [cart, setCart] = useState([])
+  const [cart, setCart] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('customer-cart') || '[]') } catch { return [] }
+  })
+  useEffect(() => {
+    try { localStorage.setItem('customer-cart', JSON.stringify(cart)) } catch {}
+  }, [cart])
   const [orders, setOrders] = useState([])
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
