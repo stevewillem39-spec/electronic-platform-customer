@@ -76,3 +76,39 @@
 .product-modal-favorite{position:absolute;z-index:3;top:13px;left:59px;width:38px;height:38px;border:1px solid #e7eaf0;border-radius:12px;background:#ffffffed;color:#8993a2;display:grid;place-items:center}
 .product-modal-favorite.is-favorite{color:#bd6a70;border-color:#efd4d6;background:#fff7f7}
 @media(max-width:760px){.mobile-nav{justify-content:space-between;padding-left:8px;padding-right:8px}.mobile-nav-item{min-width:62px}}
+
+
+/* Order tracking and progress timeline */
+.orders-page{display:grid;gap:14px}
+.orders-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#8992a1;font-size:11px}
+.orders-toolbar>span b{color:#27354c;font-size:15px;margin-left:4px}
+.orders-list{align-items:start}
+.order-card{padding:20px;transition:box-shadow .2s,border-color .2s}
+.order-card:hover{border-color:#e4d8c0;box-shadow:0 12px 30px #17243b10}
+.order-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;margin:25px 3px 22px;direction:rtl}
+.order-progress:before{content:"";position:absolute;top:13px;right:10%;left:10%;height:2px;background:#e9edf2}
+.progress-step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#a2aab6;min-width:0}
+.progress-marker{width:27px;height:27px;border:2px solid #e3e8ee;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10px;font-weight:900;color:#9ba4b1;transition:.2s}
+.progress-step small{font-size:9px;line-height:1.5;white-space:nowrap}
+.progress-step.completed .progress-marker{border-color:#6e9b7a;background:#6e9b7a;color:#fff}
+.progress-step.current .progress-marker{border-color:#b38d4c;background:#b38d4c;color:#fff;box-shadow:0 0 0 5px #b38d4c1c}
+.progress-step.completed small{color:#64856c;font-weight:800}
+.progress-step.current small{color:#94713a;font-weight:900}
+.order-items-heading{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:#344157;font-size:11px}
+.order-items-heading span{color:#9a783f;background:#f7f2e7;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:800}
+.order-cancelled{display:flex;align-items:center;gap:11px;padding:14px;margin:20px 0;background:#fff3f3;border:1px solid #f2dada;border-radius:13px;color:#b65c5c}
+.order-cancelled>svg{flex:0 0 auto}
+.order-cancelled b,.order-cancelled small{display:block}
+.order-cancelled b{font-size:11px}
+.order-cancelled small{font-size:9px;color:#a87878;margin-top:4px}
+.order-card .order-lines{margin:10px 0 13px;padding:12px 0}
+@media(max-width:760px){
+ .orders-toolbar{margin-bottom:2px}
+ .orders-list{grid-template-columns:1fr}
+ .order-card{padding:15px}
+ .order-progress{margin:22px 0 18px}
+ .progress-marker{width:24px;height:24px;font-size:9px}
+ .order-progress:before{top:11px}
+ .progress-step{gap:7px}
+ .progress-step small{font-size:8px;white-space:normal;min-height:24px}
+}
