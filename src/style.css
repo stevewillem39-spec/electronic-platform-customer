@@ -46,3 +46,25 @@
 .card-preview>small{bottom:64px;right:12px}
 .login-form{margin-top:24px}
 @media(max-width:760px){.card-preview{height:177px;max-width:330px;margin-bottom:17px}.preview-band{height:54px}.preview-band input{height:33px;font-size:12px}.card-preview>small{bottom:59px}}
+
+
+/* Product details dialog */
+.product-card{cursor:pointer}
+.product-card:focus-visible{outline:3px solid #c6a15e;outline-offset:3px}
+.product-modal-backdrop{position:fixed;z-index:30;inset:0;background:#101b2dcc;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;animation:fade-in .2s ease}
+.product-modal{position:relative;width:min(100%,720px);background:#fff;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 28px 90px #0004;animation:rise-in .25s ease}
+.product-modal-close{position:absolute;z-index:2;top:13px;left:13px;width:38px;height:38px;border:1px solid #e7eaf0;border-radius:12px;background:#ffffffed;color:#536075;display:grid;place-items:center}
+.product-modal-image{min-height:330px;background:linear-gradient(145deg,#f7f8fa,#edf0f4);display:grid;place-items:center;color:#b8c1cd;padding:25px}
+.product-modal-image img{width:100%;height:100%;max-height:390px;object-fit:contain;mix-blend-mode:multiply}
+.product-modal-content{padding:42px 30px;display:flex;flex-direction:column;align-items:flex-start}
+.product-modal-kicker{font-size:10px;font-weight:900;color:#9d7b42;background:#f5efdf;border-radius:30px;padding:7px 11px}
+.product-modal-content h2{font-size:24px;color:#24334b;margin:17px 0 4px;font-weight:900}
+.product-modal-model{font-size:12px;color:#929baa;margin:0}
+.product-modal-price{font-size:23px;color:#9b783e;font-weight:900;margin:22px 0}
+.product-modal-facts{width:100%;border-top:1px solid #edf0f4;border-bottom:1px solid #edf0f4;padding:13px 0;display:grid;gap:12px}
+.product-modal-facts div{display:flex;justify-content:space-between;gap:10px;font-size:11px}
+.product-modal-facts span{color:#929baa}.product-modal-facts b{color:#344157}
+.product-modal-facts .available-text{color:#49845b}.product-modal-facts .unavailable-text{color:#b85a5a}
+.product-modal-add{width:100%;height:49px;margin-top:23px;font-size:12px}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@media(max-width:600px){.product-modal{grid-template-columns:1fr;max-width:430px;max-height:90vh;overflow-y:auto;border-radius:20px}.product-modal-image{min-height:210px;height:210px}.product-modal-content{padding:22px}.product-modal-content h2{font-size:20px;margin-top:12px}.product-modal-price{margin:14px 0;font-size:20px}.product-modal-add{margin-top:16px}}
