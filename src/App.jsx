@@ -207,6 +207,12 @@ export default function App() {
           </section>
 
           <section className="login-card">
+            <div className="card-preview" aria-label="رسم توضيحي مستوحى من ألوان البطاقة">
+              <div className="preview-top"><span className="preview-monogram">AM</span><span className="preview-orbit" /></div>
+              <div className="preview-chip"><i /><i /><i /><i /><i /><i /></div>
+              <div className="preview-band"><span>بطاقة معتمدة</span><span className="preview-dot" /></div>
+              <small>تصميم توضيحي — لا يمثل وثيقة اعتماد</small>
+            </div>
             <div className="login-emblem"><CreditCard size={30} /></div>
             <div className="login-heading">
               <span className="sub-label">مرحباً بك من جديد</span>
