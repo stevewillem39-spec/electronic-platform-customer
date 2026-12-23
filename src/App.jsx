@@ -29,6 +29,7 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [products, setProducts] = useState([])
+  const [selectedProduct, setSelectedProduct] = useState(null)
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
   const [search, setSearch] = useState('')
@@ -266,7 +267,7 @@ export default function App() {
               {loading ? <LoadingState /> : visibleProducts.length ? (
                 <div className="product-grid">
                   {visibleProducts.map(product => (
-                    <article className="product-card" key={product.id}>
+                    <article className="product-card" key={product.id} onClick={() => setSelectedProduct(product)} role="button" tabIndex={0} onKeyDown={event => event.key === "Enter" && setSelectedProduct(product)} aria-label={"تفاصيل " + product.name}>
                       <div className="product-image">
                         {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" /> : <div className="image-placeholder"><Package size={45} /></div>}
                         <span className={Number(product.available_stock) > 0 ? 'stock-tag' : 'stock-tag unavailable'}>{Number(product.available_stock) > 0 ? 'متوفر' : 'نفد المخزون'}</span>
@@ -277,7 +278,7 @@ export default function App() {
                         <h3>{product.name}</h3>
                         <div className="product-bottom">
                           <div><strong>{money(product.selling_price)}</strong><small>السعر النهائي</small></div>
-                          <button className="add-button" disabled={Number(product.available_stock) < 1} onClick={() => addToCart(product)} aria-label="أضف إلى السلة"><Plus size={20} /></button>
+                          <button className="add-button" disabled={Number(product.available_stock) < 1} onClick={event => { event.stopPropagation(); addToCart(product) }} aria-label="أضف إلى السلة"><Plus size={20} /></button>
                         </div>
                       </div>
                     </article>
@@ -334,6 +335,31 @@ export default function App() {
 
           <footer className="store-footer">© المنصة الإلكترونية <span>•</span> تسوق بثقة</footer>
         </main>
+      )}
+
+
+      {selectedProduct && (
+        <div className="product-modal-backdrop" onClick={() => setSelectedProduct(null)}>
+          <section className="product-modal" role="dialog" aria-modal="true" aria-label="تفاصيل المنتج" onClick={event => event.stopPropagation()}>
+            <button className="product-modal-close" onClick={() => setSelectedProduct(null)} aria-label="إغلاق"><X size={19} /></button>
+            <div className="product-modal-image">
+              {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} /> : <Package size={58} />}
+            </div>
+            <div className="product-modal-content">
+              <span className="product-modal-kicker">تفاصيل المنتج</span>
+              <h2>{selectedProduct.name}</h2>
+              <p className="product-modal-model">{selectedProduct.model_number ? 'الموديل: ' + selectedProduct.model_number : 'منتج من المنصة'}</p>
+              <div className="product-modal-price">{money(selectedProduct.selling_price)}</div>
+              <div className="product-modal-facts">
+                {selectedProduct.sku && <div><span>رمز المنتج</span><b>{selectedProduct.sku}</b></div>}
+                <div><span>حالة التوفر</span><b className={Number(selectedProduct.available_stock) > 0 ? 'available-text' : 'unavailable-text'}>{Number(selectedProduct.available_stock) > 0 ? 'متوفر (' + selectedProduct.available_stock + ')' : 'نفد المخزون'}</b></div>
+              </div>
+              <button className="primary-button product-modal-add" disabled={Number(selectedProduct.available_stock) < 1} onClick={() => { addToCart(selectedProduct); setSelectedProduct(null) }}>
+                <ShoppingCart size={18} /> أضف إلى السلة
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {token && <nav className="mobile-nav">
