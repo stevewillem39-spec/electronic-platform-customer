@@ -207,21 +207,23 @@ export default function App() {
           </section>
 
           <section className="login-card">
-            <div className="card-preview" aria-label="رسم توضيحي مستوحى من ألوان البطاقة">
-              <div className="preview-top"><span className="preview-monogram">AM</span><span className="preview-orbit" /></div>
-              <div className="preview-chip"><i /><i /><i /><i /><i /><i /></div>
-              <div className="preview-band"><span>بطاقة معتمدة</span><span className="preview-dot" /></div>
-              <small>تصميم توضيحي — لا يمثل وثيقة اعتماد</small>
-            </div>
             <div className="login-emblem"><CreditCard size={30} /></div>
             <div className="login-heading">
               <span className="sub-label">مرحباً بك من جديد</span>
               <h2>دخول الزبائن</h2>
-              <p>أدخل رقم بطاقة المهندس للتحقق من اعتمادها</p>
+              <p>أدخل رقم بطاقة المهندس في الخانة الموجودة على البطاقة</p>
             </div>
             <form onSubmit={login} className="login-form">
-              <label htmlFor="card-number">رقم بطاقة المهندس</label>
-              <div className="input-wrap"><CreditCard size={19} /><input id="card-number" required value={cardNumber} onChange={event => setCardNumber(event.target.value)} inputMode="numeric" dir="ltr" placeholder="أدخل رقم البطاقة" /></div>
+              <div className="card-preview" aria-label="تصميم توضيحي لحقل رقم البطاقة">
+                <div className="preview-top"><span className="preview-monogram">AM</span><span className="preview-orbit" /></div>
+                <div className="preview-chip"><i /><i /><i /><i /><i /><i /></div>
+                <div className="preview-band">
+                  <label htmlFor="card-number">رقم البطاقة</label>
+                  <input id="card-number" required value={cardNumber} onChange={event => setCardNumber(event.target.value)} inputMode="numeric" dir="ltr" placeholder="•••• •••• ••••" />
+                  <span className="preview-dot" />
+                </div>
+                <small>تصميم توضيحي — لا يمثل وثيقة اعتماد</small>
+              </div>
               <button className="primary-button login-submit" disabled={loading}>
                 {loading ? <><span className="spinner" /> جارٍ التحقق...</> : <>الدخول إلى المنصة <ArrowLeft size={18} /></>}
               </button>
