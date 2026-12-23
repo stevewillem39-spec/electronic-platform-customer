@@ -482,11 +482,20 @@ export default function App() {
 
       {selectedOrder && (
         <div className="product-modal-backdrop order-detail-backdrop" onClick={() => setSelectedOrder(null)}>
-          <section className="order-detail-modal" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب" onClick={event => event.stopPropagation()}>
+          <section className="order-detail-modal order-detail-premium" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب" onClick={event => event.stopPropagation()}>
             <button className="product-modal-close" onClick={() => setSelectedOrder(null)} aria-label="إغلاق"><X size={19} /></button>
-            <div className="order-detail-header"><span className="detail-eyebrow"><ClipboardList size={15} /> تفاصيل الطلب</span><h2>طلب رقم {selectedOrder.order_number}</h2><small>{new Date(selectedOrder.created_at).toLocaleString("ar-IQ", { dateStyle: "full", timeStyle: "short" })}</small><span className={"order-status status-" + selectedOrder.status}>{statusLabels[selectedOrder.status] || selectedOrder.status}</span></div>
-            {selectedOrder.status === "cancelled" && <div className="order-cancelled"><X size={18} /><span><b>تم إلغاء هذا الطلب</b><small>يرجى التواصل مع إدارة المنصة عند الحاجة للمساعدة.</small></span></div>}
-            <div className="detail-section"><div className="detail-section-heading"><b>المنتجات المطلوبة</b><span>{(selectedOrder.order_items || []).reduce((sum,item) => sum + Number(item.quantity || 0),0)} قطعة</span></div>
+            <div className="order-detail-hero">
+              <span className="order-detail-hero-icon"><Package size={25} /></span>
+              <span className="detail-eyebrow">ملخص طلبك</span>
+              <h2>طلب رقم {selectedOrder.order_number}</h2>
+              <p><ClipboardList size={14} /> {new Date(selectedOrder.created_at).toLocaleString("ar-IQ", { dateStyle: "full", timeStyle: "short" })}</p>
+              <span className={"order-status status-" + selectedOrder.status}>{statusLabels[selectedOrder.status] || selectedOrder.status}</span>
+            </div>
+            {selectedOrder.status === "ready" && <div className="detail-state-message ready"><Check size={19} /><span><b>طلبك جاهز للاستلام</b><small>يمكنك التوجه لاستلام طلبك. ستصلك إشعارات المنصة عند وجود تحديثات مهمة.</small></span></div>}
+            {selectedOrder.status === "received" && <div className="detail-state-message received"><BadgeCheck size={19} /><span><b>تم استلام الطلب</b><small>شكراً لاستخدامك المنصة الإلكترونية.</small></span></div>}
+            {selectedOrder.status === "cancelled" && <div className="detail-state-message cancelled"><X size={19} /><span><b>تم إلغاء هذا الطلب</b><small>يرجى التواصل مع إدارة المنصة عند الحاجة للمساعدة.</small></span></div>}
+            <div className="detail-section detail-products-section">
+              <div className="detail-section-heading"><b>المنتجات المطلوبة</b><span>{(selectedOrder.order_items || []).reduce((sum,item) => sum + Number(item.quantity || 0),0)} قطعة</span></div>
               {(selectedOrder.order_items || []).map((item,index) => <div className="detail-item" key={item.id || index}><div className="detail-item-icon"><Package size={20} /></div><div className="detail-item-name"><b>{item.product_name}</b><small>الكمية: {item.quantity}</small></div><strong>{money(item.subtotal)}</strong></div>)}
               {(!selectedOrder.order_items || !selectedOrder.order_items.length) && <p className="detail-empty">لا تتوفر تفاصيل المنتجات.</p>}
             </div>
@@ -497,6 +506,7 @@ export default function App() {
               {selectedOrder.customer_address && <div className="detail-address"><MapPin size={16} /><span>العنوان</span><b>{selectedOrder.customer_address}</b></div>}
               {selectedOrder.notes && <div className="detail-address"><ClipboardList size={16} /><span>ملاحظات</span><b>{selectedOrder.notes}</b></div>}
             </div></div>}
+            <button className="detail-close-action" onClick={() => setSelectedOrder(null)}>إغلاق التفاصيل <Check size={17} /></button>
           </section>
         </div>
       )}
