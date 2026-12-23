@@ -429,7 +429,7 @@ export default function App() {
                           <div><span className="order-number">طلب رقم {order.order_number}</span><small>{new Date(order.created_at).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
                           <span className={'order-status status-' + order.status}>{statusLabels[order.status] || order.status}</span>
                         </div>
-                        {cancelled ? (
+                        {cancelled && (
                           <div className="order-cancelled"><X size={17} /><span><b>تم إلغاء هذا الطلب</b><small>إذا كنت بحاجة للمساعدة، يرجى التواصل مع إدارة المنصة.</small></span></div>
                         )}
                         <div className="order-items-heading"><b>تفاصيل المنتجات</b><span>{itemCount} قطعة</span></div>
