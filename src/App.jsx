@@ -1,210 +1,346 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
-  ShoppingBag, CreditCard, ArrowLeft, ShieldCheck,
-  Package, Truck, Loader2, CheckCircle2, XCircle
+  ArrowLeft, BadgeCheck, Check, ChevronLeft, CreditCard, Heart,
+  Home, LogOut, Minus, Package, Plus, Search, ShieldCheck,
+  ShoppingBag, ShoppingCart, SlidersHorizontal, Sparkles, Truck,
+  X, RefreshCw, ClipboardList, MapPin, Phone, UserRound, Trash2
 } from 'lucide-react'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY
+)
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
+const money = value => new Intl.NumberFormat('ar-IQ').format(Number(value || 0)) + ' د.ع'
+const statusLabels = {
+  pending: 'بانتظار الموافقة',
+  accepted: 'تم قبول الطلب',
+  preparing: 'قيد التجهيز',
+  ready: 'جاهز للاستلام',
+  received: 'تم الاستلام',
+  cancelled: 'ملغي'
+}
 
 export default function App() {
   const [cardNumber, setCardNumber] = useState('')
-  const [message, setMessage] = useState('')
+  const [token, setToken] = useState('')
+  const [page, setPage] = useState('login')
   const [loading, setLoading] = useState(false)
-  const [approved, setApproved] = useState(false)
+  const [message, setMessage] = useState('')
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [categoryId, setCategoryId] = useState('')
+  const [search, setSearch] = useState('')
+  const [cart, setCart] = useState([])
+  const [orders, setOrders] = useState([])
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [customerAddress, setCustomerAddress] = useState('')
+  const [notes, setNotes] = useState('')
 
-  async function handleLogin(e) {
-    e.preventDefault()
-    setMessage('')
-    setApproved(false)
-
-    const cleanCardNumber = cardNumber.trim()
-
-    if (!cleanCardNumber) {
-      setMessage('يرجى إدخال رقم بطاقة المهندس')
-      return
+  async function api(action, payload = {}, accessToken = token) {
+    const { data, error } = await supabase.functions.invoke('customer-api', {
+      body: { action, ...payload },
+      headers: { Authorization: 'Bearer ' + accessToken }
+    })
+    if (error || !data?.success) {
+      throw new Error(data?.error || error?.message || 'تعذر تنفيذ العملية')
     }
+    return data
+  }
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      setMessage('إعدادات الاتصال بقاعدة البيانات غير مكتملة. يرجى مراجعة إعدادات Vercel.')
-      return
-    }
-
+  async function login(event) {
+    event.preventDefault()
     setLoading(true)
-
+    setMessage('')
     try {
       const { data, error } = await supabase.functions.invoke('salary-card-login', {
-  body: {
-    card_number: cleanCardNumber
-  }
-})
-
-if (error || !data?.success || !data?.access_token) {
-  console.error('Customer login error:', error || data?.error)
-  setMessage(data?.error || 'تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.')
-  return
-}
-
-setApproved(true)
-setMessage('تم تسجيل الدخول والتحقق من اعتماد البطاقة بنجاح.')
-
-      
-      
+        body: { card_number: cardNumber.trim() }
+      })
+      if (error || !data?.success || !data?.access_token) {
+        throw new Error(data?.error || 'البطاقة غير معتمدة')
+      }
+      const accessToken = data.access_token
+      const [categoryData, productData] = await Promise.all([
+        api('categories', {}, accessToken),
+        api('products', {}, accessToken)
+      ])
+      setToken(accessToken)
+      setCategories(categoryData.categories || [])
+      setProducts(productData.products || [])
+      setPage('shop')
+      setMessage('')
     } catch (error) {
-      console.error('Unexpected login error:', error)
-      setMessage('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.')
+      setMessage(error.message || 'تعذر تسجيل الدخول حالياً')
     } finally {
       setLoading(false)
     }
   }
 
-  function resetLogin() {
-    setCardNumber('')
-    setMessage('')
-    setApproved(false)
+  async function refreshProducts(nextCategory = categoryId) {
+    setLoading(true)
+    try {
+      const data = await api('products', nextCategory ? { category_id: nextCategory } : {})
+      setProducts(data.products || [])
+      setCategoryId(nextCategory)
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
+  async function showOrders() {
+    setLoading(true)
+    try {
+      const data = await api('orders')
+      setOrders(data.orders || [])
+      setPage('orders')
+      setMessage('')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function addToCart(product) {
+    if (Number(product.available_stock) < 1) return
+    setCart(current => {
+      const found = current.find(item => item.id === product.id)
+      if (found) {
+        return current.map(item => item.id === product.id
+          ? { ...item, quantity: Math.min(item.quantity + 1, Number(product.available_stock)) }
+          : item)
+      }
+      return [...current, { ...product, quantity: 1 }]
+    })
+  }
+
+  function changeQuantity(id, delta) {
+    setCart(current => current.map(item => item.id === id
+      ? { ...item, quantity: Math.min(Number(item.available_stock), item.quantity + delta) }
+      : item).filter(item => item.quantity > 0))
+  }
+
+  async function submitOrder(event) {
+    event.preventDefault()
+    if (!cart.length) return
+    if (!customerName.trim() || !customerPhone.trim() || !customerAddress.trim()) {
+      setMessage('يرجى إكمال الاسم ورقم الهاتف وعنوان الاستلام')
+      return
+    }
+    setLoading(true)
+    setMessage('')
+    try {
+      await api('create_order', {
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        customer_address: customerAddress.trim(),
+        notes,
+        items: cart.map(item => ({ product_id: item.id, quantity: item.quantity }))
+      })
+      setCart([])
+      setNotes('')
+      await showOrders()
+      setMessage('تم إرسال طلبك بنجاح.')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function logout() {
+    setToken('')
+    setCardNumber('')
+    setCart([])
+    setOrders([])
+    setProducts([])
+    setCategories([])
+    setPage('login')
+    setMessage('')
+  }
+
+  const visibleProducts = useMemo(() => products.filter(product => {
+    const term = search.trim().toLowerCase()
+    return !term || [product.name, product.model_number, product.sku]
+      .filter(Boolean).join(' ').toLowerCase().includes(term)
+  }), [products, search])
+
+  const total = cart.reduce((sum, item) => sum + Number(item.selling_price || 0) * item.quantity, 0)
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="bg-slate-900 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-cyan-500 p-3">
-              <ShoppingBag size={25} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold">المنصة الإلكترونية</h1>
-              <p className="text-xs text-slate-300">بوابتك للتسوق والخدمات</p>
-            </div>
+    <div dir="rtl" className="app-shell">
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button className="brand" onClick={() => token && setPage('shop')} aria-label="الرئيسية">
+            <span className="brand-mark"><ShoppingBag size={23} /></span>
+            <span className="brand-copy">
+              <strong>المنصة الإلكترونية</strong>
+              <small>بوابتك للتسوق والخدمات</small>
+            </span>
+          </button>
+          <div className="topbar-actions">
+            {token && <span className="verified-pill"><ShieldCheck size={15} /> بطاقة معتمدة</span>}
+            {token && <button className="icon-button logout-button" onClick={logout}><LogOut size={17} /><span>خروج</span></button>}
           </div>
-          <span className="text-sm text-slate-300">مرحباً بك</span>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:grid-cols-2">
-        <section>
-          <span className="inline-block rounded-full bg-cyan-100 px-4 py-2 text-sm font-bold text-cyan-800">
-            أهلاً بك في منصتنا
-          </span>
-          <h2 className="mt-6 text-4xl font-extrabold leading-relaxed text-slate-900">
-            كل ما تحتاجه
-            <span className="block text-cyan-600">في مكان واحد</span>
-          </h2>
-          <p className="mt-5 max-w-lg text-lg leading-9 text-slate-500">
-            اكتشف المنتجات والخدمات، وتابع طلباتك بسهولة من خلال منصة إلكترونية مصممة لتوفير تجربة بسيطة وآمنة.
-          </p>
-
-          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <Package className="mb-3 text-cyan-600" size={27} />
-              <p className="font-bold">منتجات متنوعة</p>
-              <p className="mt-1 text-xs text-slate-500">اكتشف الكتالوج</p>
+      {page === 'login' ? (
+        <main className="login-layout">
+          <section className="welcome-panel">
+            <div className="eyebrow"><Sparkles size={15} /> تجربة تسوق أسهل وأسرع</div>
+            <h1>كل احتياجاتك،<br /><span>بخطوة واحدة.</span></h1>
+            <p className="welcome-text">تصفح المنتجات، أنشئ طلبك، وتابع كل تحديثاته من مكان واحد وبواجهة صُممت لتكون بسيطة وواضحة.</p>
+            <div className="feature-grid">
+              <div className="feature-card"><span><Package size={20} /></span><b>منتجات متنوعة</b><small>اكتشف الكتالوج بسهولة</small></div>
+              <div className="feature-card"><span><Truck size={20} /></span><b>متابعة الطلبات</b><small>اعرف حالة طلبك أولاً بأول</small></div>
+              <div className="feature-card"><span><ShieldCheck size={20} /></span><b>دخول موثوق</b><small>للبطاقات المعتمدة فقط</small></div>
             </div>
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <Truck className="mb-3 text-cyan-600" size={27} />
-              <p className="font-bold">متابعة الطلبات</p>
-              <p className="mt-1 text-xs text-slate-500">تابع حالة طلبك</p>
-            </div>
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <ShieldCheck className="mb-3 text-cyan-600" size={27} />
-              <p className="font-bold">موافقة الإدارة</p>
-              <p className="mt-1 text-xs text-slate-500">التحقق من اعتماد البطاقة</p>
-            </div>
-          </div>
-        </section>
+            <div className="welcome-foot"><span className="gold-line" /> تسوق بثقة وراحة</div>
+          </section>
 
-        <section className="mx-auto w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
-          <div className="mb-7 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-600">
-              {approved ? <CheckCircle2 size={32} /> : <CreditCard size={32} />}
+          <section className="login-card">
+            <div className="login-emblem"><CreditCard size={30} /></div>
+            <div className="login-heading">
+              <span className="sub-label">مرحباً بك من جديد</span>
+              <h2>دخول الزبائن</h2>
+              <p>أدخل رقم بطاقة المهندس للتحقق من اعتمادها</p>
             </div>
-            <h3 className="text-2xl font-bold text-slate-900">
-              {approved ? 'تم التحقق من البطاقة' : 'دخول الزبائن'}
-            </h3>
-            <p className="mt-2 text-sm text-slate-500">
-              أدخل رقم بطاقة المهندس للتحقق من موافقة الإدارة
-            </p>
-          </div>
-
-          {!approved ? (
-            <form onSubmit={handleLogin}>
-              <label htmlFor="engineer-card" className="mb-2 block text-sm font-bold">
-                رقم بطاقة المهندس
-              </label>
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 focus-within:border-cyan-500">
-                <CreditCard className="shrink-0 text-slate-400" size={20} />
-                <input
-                  id="engineer-card"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={cardNumber}
-                  onChange={e => setCardNumber(e.target.value)}
-                  placeholder="أدخل رقم البطاقة"
-                  className="w-full bg-transparent text-left outline-none"
-                  dir="ltr"
-                  disabled={loading}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-4 font-bold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="animate-spin" size={19} />
-                    جارٍ التحقق...
-                  </>
-                ) : (
-                  <>
-                    دخول
-                    <ArrowLeft size={19} />
-                  </>
-                )}
+            <form onSubmit={login} className="login-form">
+              <label htmlFor="card-number">رقم بطاقة المهندس</label>
+              <div className="input-wrap"><CreditCard size={19} /><input id="card-number" required value={cardNumber} onChange={event => setCardNumber(event.target.value)} inputMode="numeric" dir="ltr" placeholder="أدخل رقم البطاقة" /></div>
+              <button className="primary-button login-submit" disabled={loading}>
+                {loading ? <><span className="spinner" /> جارٍ التحقق...</> : <>الدخول إلى المنصة <ArrowLeft size={18} /></>}
               </button>
             </form>
-          ) : (
-            <div className="space-y-4">
-              <div className="rounded-xl bg-green-50 p-4 text-center text-sm leading-7 text-green-800">
-                تم التأكد من موافقة الإدارة على هذه البطاقة.
+            {message && <div className="notice"><X size={17} />{message}</div>}
+            <div className="security-note"><ShieldCheck size={16} /> الدخول متاح للبطاقات التي وافقت عليها الإدارة فقط.</div>
+          </section>
+        </main>
+      ) : (
+        <main className="store-container">
+          <section className="store-heading">
+            <div>
+              <div className="eyebrow"><BadgeCheck size={15} /> تم التحقق من اعتماد بطاقتك</div>
+              <h1>{page === 'shop' ? 'اكتشف المنتجات' : page === 'cart' ? 'سلة مشترياتك' : 'طلباتي'}</h1>
+              <p>{page === 'shop' ? 'اختر ما تحتاجه وأضفه إلى سلتك بكل سهولة.' : page === 'cart' ? 'راجع المنتجات وبيانات الاستلام قبل تأكيد الطلب.' : 'تابع حالة طلباتك وتفاصيلها في أي وقت.'}</p>
+            </div>
+            <div className="heading-actions">
+              <button className="outline-button" onClick={() => refreshProducts('')}><RefreshCw size={16} /> تحديث المنتجات</button>
+            </div>
+          </section>
+
+          <nav className="desktop-tabs">
+            <button className={page === 'shop' ? 'tab active' : 'tab'} onClick={() => setPage('shop')}><Home size={17} /> المنتجات</button>
+            <button className={page === 'cart' ? 'tab active' : 'tab'} onClick={() => setPage('cart')}><ShoppingCart size={17} /> السلة <span className="count-badge">{cartCount}</span></button>
+            <button className={page === 'orders' ? 'tab active' : 'tab'} onClick={showOrders}><ClipboardList size={17} /> طلباتي</button>
+          </nav>
+
+          {message && <div className="notice page-notice"><Check size={17} />{message}</div>}
+
+          {page === 'shop' && (
+            <>
+              <div className="catalog-toolbar">
+                <div className="search-box"><Search size={19} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن منتج أو موديل أو رمز..." /></div>
+                <button className="filter-button" onClick={() => refreshProducts('')}><SlidersHorizontal size={17} /> كل المنتجات</button>
               </div>
-              <button
-                type="button"
-                onClick={resetLogin}
-                className="w-full rounded-xl border border-slate-200 py-3 font-bold text-slate-700 transition hover:bg-slate-50"
-              >
-                العودة إلى شاشة الدخول
-              </button>
+              {categories.length > 0 && <div className="category-row">
+                <button className={!categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts('')}>الكل</button>
+                {categories.map(category => <button key={category.id} className={categoryId === category.id ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts(category.id)}>{category.name}</button>)}
+              </div>}
+              {loading ? <LoadingState /> : visibleProducts.length ? (
+                <div className="product-grid">
+                  {visibleProducts.map(product => (
+                    <article className="product-card" key={product.id}>
+                      <div className="product-image">
+                        {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" /> : <div className="image-placeholder"><Package size={45} /></div>}
+                        <span className={Number(product.available_stock) > 0 ? 'stock-tag' : 'stock-tag unavailable'}>{Number(product.available_stock) > 0 ? 'متوفر' : 'نفد المخزون'}</span>
+                        <span className="image-shine" />
+                      </div>
+                      <div className="product-info">
+                        <div className="product-meta">{product.model_number ? 'موديل ' + product.model_number : 'منتج من المنصة'}</div>
+                        <h3>{product.name}</h3>
+                        <div className="product-bottom">
+                          <div><strong>{money(product.selling_price)}</strong><small>السعر النهائي</small></div>
+                          <button className="add-button" disabled={Number(product.available_stock) < 1} onClick={() => addToCart(product)} aria-label="أضف إلى السلة"><Plus size={20} /></button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : <EmptyState title="لم نعثر على منتجات" detail="جرّب تغيير كلمة البحث أو اختيار تصنيف آخر." />}
+            </>
+          )}
+
+          {page === 'cart' && (
+            <div className="cart-layout">
+              <section className="cart-items">
+                <div className="section-title"><h2>المنتجات المختارة</h2><span>{cartCount} قطعة</span></div>
+                {cart.length ? cart.map(item => (
+                  <article className="cart-item" key={item.id}>
+                    <div className="cart-thumb">{item.image_url ? <img src={item.image_url} alt={item.name} /> : <Package size={26} />}</div>
+                    <div className="cart-item-copy"><b>{item.name}</b><span>{money(item.selling_price)}</span></div>
+                    <div className="quantity-control">
+                      <button onClick={() => changeQuantity(item.id, -1)} aria-label="تقليل"><Minus size={15} /></button>
+                      <b>{item.quantity}</b>
+                      <button onClick={() => changeQuantity(item.id, 1)} disabled={item.quantity >= Number(item.available_stock)} aria-label="زيادة"><Plus size={15} /></button>
+                    </div>
+                    <button className="remove-button" onClick={() => setCart(current => current.filter(row => row.id !== item.id))} aria-label="حذف"><Trash2 size={17} /></button>
+                  </article>
+                )) : <EmptyState title="سلتك فارغة حالياً" detail="تصفح المنتجات وأضف ما يناسبك إلى السلة." action={() => setPage('shop')} actionText="تصفح المنتجات" />}
+              </section>
+              <form onSubmit={submitOrder} className="checkout-card">
+                <div className="section-title"><h2>بيانات الاستلام</h2><MapPin size={18} /></div>
+                <label>الاسم الكامل</label><div className="checkout-input"><UserRound size={17} /><input required value={customerName} onChange={event => setCustomerName(event.target.value)} placeholder="اكتب اسمك الكامل" /></div>
+                <label>رقم الهاتف</label><div className="checkout-input"><Phone size={17} /><input required value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} inputMode="tel" placeholder="رقم للتواصل" /></div>
+                <label>عنوان الاستلام</label><textarea required value={customerAddress} onChange={event => setCustomerAddress(event.target.value)} placeholder="المحافظة، المنطقة، وأقرب نقطة دالة" rows={3} />
+                <label>ملاحظات إضافية <span className="optional-label">اختياري</span></label><textarea value={notes} onChange={event => setNotes(event.target.value)} placeholder="أي تفاصيل ترغب بإضافتها..." rows={2} />
+                <div className="total-row"><span>المجموع الكلي</span><strong>{money(total)}</strong></div>
+                <button className="primary-button confirm-button" disabled={!cart.length || loading}>{loading ? 'جارٍ إرسال الطلب...' : <>تأكيد إرسال الطلب <ArrowLeft size={18} /></>}</button>
+                <p className="checkout-hint"><ShieldCheck size={14} /> لن يتم اعتماد الطلب إلا بعد مراجعته من الإدارة.</p>
+              </form>
             </div>
           )}
 
-          {message && (
-            <p className={`mt-4 flex items-start justify-center gap-2 rounded-xl p-3 text-center text-sm leading-6 ${
-              approved
-                ? 'bg-green-50 text-green-800'
-                : 'bg-amber-50 text-amber-800'
-            }`}>
-              {approved
-                ? <CheckCircle2 className="mt-1 shrink-0" size={17} />
-                : <XCircle className="mt-1 shrink-0" size={17} />}
-              <span>{message}</span>
-            </p>
+          {page === 'orders' && (
+            loading ? <LoadingState /> : orders.length ? <div className="orders-list">
+              {orders.map(order => (
+                <article className="order-card" key={order.id}>
+                  <div className="order-top">
+                    <div><span className="order-number">طلب رقم {order.order_number}</span><small>{new Date(order.created_at).toLocaleString('ar-IQ')}</small></div>
+                    <span className={'order-status status-' + order.status}>{statusLabels[order.status] || order.status}</span>
+                  </div>
+                  <div className="order-lines">{(order.order_items || []).map(item => <div className="order-line" key={item.id}><span>{item.product_name} <b>× {item.quantity}</b></span><strong>{money(item.subtotal)}</strong></div>)}</div>
+                  <div className="order-total"><span>إجمالي الطلب</span><strong>{money(order.total)}</strong></div>
+                </article>
+              ))}
+            </div> : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
           )}
 
-          <p className="mt-6 text-center text-xs leading-6 text-slate-400">
-            الدخول متاح للبطاقات التي وافقت عليها الإدارة فقط.
-          </p>
-        </section>
-      </main>
+          <footer className="store-footer">© المنصة الإلكترونية <span>•</span> تسوق بثقة</footer>
+        </main>
+      )}
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-sm text-slate-500">
-        جميع الحقوق محفوظة © المنصة الإلكترونية
-      </footer>
+      {token && <nav className="mobile-nav">
+        <button className={page === 'shop' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('shop')}><Home size={20} /><span>الرئيسية</span></button>
+        <button className={page === 'cart' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('cart')}><ShoppingCart size={20} /><span>السلة</span>{cartCount > 0 && <i>{cartCount}</i>}</button>
+        <button className={page === 'orders' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={showOrders}><ClipboardList size={20} /><span>طلباتي</span></button>
+      </nav>}
     </div>
   )
+}
+
+function LoadingState() {
+  return <div className="empty-state loading-state"><span className="spinner dark-spinner" /><b>جارٍ تحميل البيانات...</b></div>
+}
+
+function EmptyState({ title, detail, action, actionText }) {
+  return <div className="empty-state"><span className="empty-icon"><ShoppingBag size={27} /></span><b>{title}</b><p>{detail}</p>{action && <button className="outline-button" onClick={action}>{actionText}</button>}</div>
 }
