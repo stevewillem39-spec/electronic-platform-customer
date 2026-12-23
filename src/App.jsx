@@ -321,7 +321,7 @@ export default function App() {
                   <div className="order-total"><span>إجمالي الطلب</span><strong>{money(order.total)}</strong></div>
                 </article>
               ))}
-            </div> : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />}
+            </div> : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
           )}
 
           <footer className="store-footer">© المنصة الإلكترونية <span>•</span> تسوق بثقة</footer>
