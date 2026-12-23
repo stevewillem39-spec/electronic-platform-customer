@@ -30,6 +30,7 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [products, setProducts] = useState([])
   const [selectedProduct, setSelectedProduct] = useState(null)
+  const [favorites, setFavorites] = useState([])
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
   const [search, setSearch] = useState('')
@@ -106,6 +107,10 @@ export default function App() {
     }
   }
 
+  function toggleFavorite(product) {
+    setFavorites(current => current.includes(product.id) ? current.filter(id => id !== product.id) : [...current, product.id])
+  }
+
   function addToCart(product) {
     if (Number(product.available_stock) < 1) return
     setCart(current => {
@@ -165,10 +170,11 @@ export default function App() {
   }
 
   const visibleProducts = useMemo(() => products.filter(product => {
+    if (page === 'favorites' && !favorites.includes(product.id)) return false
     const term = search.trim().toLowerCase()
     return !term || [product.name, product.model_number, product.sku]
       .filter(Boolean).join(' ').toLowerCase().includes(term)
-  }), [products, search])
+  }), [products, search, favorites, page])
 
   const total = cart.reduce((sum, item) => sum + Number(item.selling_price || 0) * item.quantity, 0)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
@@ -238,8 +244,8 @@ export default function App() {
           <section className="store-heading">
             <div>
               <div className="eyebrow"><BadgeCheck size={15} /> تم التحقق من اعتماد بطاقتك</div>
-              <h1>{page === 'shop' ? 'اكتشف المنتجات' : page === 'cart' ? 'سلة مشترياتك' : 'طلباتي'}</h1>
-              <p>{page === 'shop' ? 'اختر ما تحتاجه وأضفه إلى سلتك بكل سهولة.' : page === 'cart' ? 'راجع المنتجات وبيانات الاستلام قبل تأكيد الطلب.' : 'تابع حالة طلباتك وتفاصيلها في أي وقت.'}</p>
+              <h1>{page === 'shop' ? 'اكتشف المنتجات' : page === 'cart' ? 'سلة مشترياتك' : page === 'favorites' ? 'منتجاتك المفضلة' : 'طلباتي'}</h1>
+              <p>{page === 'shop' ? 'اختر ما تحتاجه وأضفه إلى سلتك بكل سهولة.' : page === 'cart' ? 'راجع المنتجات وبيانات الاستلام قبل تأكيد الطلب.' : page === 'favorites' ? 'احتفظ بالمنتجات التي أعجبتك للعودة إليها بسهولة.' : 'تابع حالة طلباتك وتفاصيلها في أي وقت.'}</p>
             </div>
             <div className="heading-actions">
               <button className="outline-button" onClick={() => refreshProducts('')}><RefreshCw size={16} /> تحديث المنتجات</button>
@@ -249,18 +255,19 @@ export default function App() {
           <nav className="desktop-tabs">
             <button className={page === 'shop' ? 'tab active' : 'tab'} onClick={() => setPage('shop')}><Home size={17} /> المنتجات</button>
             <button className={page === 'cart' ? 'tab active' : 'tab'} onClick={() => setPage('cart')}><ShoppingCart size={17} /> السلة <span className="count-badge">{cartCount}</span></button>
+            <button className={page === 'favorites' ? 'tab active' : 'tab'} onClick={() => setPage('favorites')}><Heart size={17} /> المفضلة <span className="count-badge">{favorites.length}</span></button>
             <button className={page === 'orders' ? 'tab active' : 'tab'} onClick={showOrders}><ClipboardList size={17} /> طلباتي</button>
           </nav>
 
           {message && <div className="notice page-notice"><Check size={17} />{message}</div>}
 
-          {page === 'shop' && (
+          {(page === 'shop' || page === 'favorites') && (
             <>
-              <div className="catalog-toolbar">
+              {page === 'shop' && <div className="catalog-toolbar">
                 <div className="search-box"><Search size={19} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن منتج أو موديل أو رمز..." /></div>
                 <button className="filter-button" onClick={() => refreshProducts('')}><SlidersHorizontal size={17} /> كل المنتجات</button>
-              </div>
-              {categories.length > 0 && <div className="category-row">
+              </div>}
+              {page === 'shop' && categories.length > 0 && <div className="category-row">
                 <button className={!categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts('')}>الكل</button>
                 {categories.map(category => <button key={category.id} className={categoryId === category.id ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts(category.id)}>{category.name}</button>)}
               </div>}
@@ -269,6 +276,7 @@ export default function App() {
                   {visibleProducts.map(product => (
                     <article className="product-card" key={product.id} onClick={() => setSelectedProduct(product)} role="button" tabIndex={0} onKeyDown={event => event.key === "Enter" && setSelectedProduct(product)} aria-label={"تفاصيل " + product.name}>
                       <div className="product-image">
+                        <button className={favorites.includes(product.id) ? "favorite-button is-favorite" : "favorite-button"} onClick={event => { event.stopPropagation(); toggleFavorite(product) }} aria-label={favorites.includes(product.id) ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}><Heart size={17} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button>
                         {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" /> : <div className="image-placeholder"><Package size={45} /></div>}
                         <span className={Number(product.available_stock) > 0 ? 'stock-tag' : 'stock-tag unavailable'}>{Number(product.available_stock) > 0 ? 'متوفر' : 'نفد المخزون'}</span>
                         <span className="image-shine" />
@@ -284,7 +292,7 @@ export default function App() {
                     </article>
                   ))}
                 </div>
-              ) : <EmptyState title="لم نعثر على منتجات" detail="جرّب تغيير كلمة البحث أو اختيار تصنيف آخر." />}
+              ) : <EmptyState title={page === 'favorites' ? "قائمة المفضلة فارغة" : "لم نعثر على منتجات"} detail={page === 'favorites' ? "اضغط على رمز القلب في أي منتج لإضافته هنا." : "جرّب تغيير كلمة البحث أو اختيار تصنيف آخر."} action={page === 'favorites' ? () => setPage('shop') : undefined} actionText={page === 'favorites' ? "تصفح المنتجات" : undefined} />}
             </>
           )}
 
@@ -341,6 +349,7 @@ export default function App() {
       {selectedProduct && (
         <div className="product-modal-backdrop" onClick={() => setSelectedProduct(null)}>
           <section className="product-modal" role="dialog" aria-modal="true" aria-label="تفاصيل المنتج" onClick={event => event.stopPropagation()}>
+            <button className={favorites.includes(selectedProduct.id) ? "product-modal-favorite is-favorite" : "product-modal-favorite"} onClick={() => toggleFavorite(selectedProduct)} aria-label="تبديل المفضلة"><Heart size={19} fill={favorites.includes(selectedProduct.id) ? "currentColor" : "none"} /></button>
             <button className="product-modal-close" onClick={() => setSelectedProduct(null)} aria-label="إغلاق"><X size={19} /></button>
             <div className="product-modal-image">
               {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} /> : <Package size={58} />}
@@ -365,6 +374,7 @@ export default function App() {
       {token && <nav className="mobile-nav">
         <button className={page === 'shop' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('shop')}><Home size={20} /><span>الرئيسية</span></button>
         <button className={page === 'cart' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('cart')}><ShoppingCart size={20} /><span>السلة</span>{cartCount > 0 && <i>{cartCount}</i>}</button>
+        <button className={page === 'favorites' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage('favorites')}><Heart size={20} /><span>المفضلة</span>{favorites.length > 0 && <i>{favorites.length}</i>}</button>
         <button className={page === 'orders' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={showOrders}><ClipboardList size={20} /><span>طلباتي</span></button>
       </nav>}
     </div>
