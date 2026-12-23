@@ -147,3 +147,18 @@
 .detail-contact-grid b{font-size:10px;color:#344157;overflow-wrap:anywhere}
 .detail-contact-grid .detail-address{grid-column:1/-1}
 @media(max-width:760px){.order-detail-modal{padding:19px;border-radius:18px}.order-detail-header h2{font-size:19px}.detail-progress{margin:20px 0 12px}.detail-progress .progress-step small{font-size:8px}.detail-contact-grid{grid-template-columns:1fr}.detail-contact-grid .detail-address{grid-column:auto}.detail-item{gap:9px}}
+
+/* Customer orders filters and ready-to-collect highlight */
+.order-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 9px;scrollbar-width:thin}
+.order-filter{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #e9edf2;border-radius:12px;background:#fff;color:#748094;font-family:inherit;font-size:10px;font-weight:800;transition:.2s}
+.order-filter span{min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#f1f3f6;color:#8993a2;display:grid;place-items:center;font-size:9px}
+.order-filter.active{border-color:#c9ad79;background:#fbf7ee;color:#896b38;box-shadow:0 3px 10px #b38d4c12}
+.order-filter.active span{background:#e9dcc0;color:#765a2d}
+.order-card-ready{border-color:#cfe5d4;box-shadow:0 8px 24px #4e9b6410}
+.order-card-ready:hover{border-color:#9fcbaa}
+.order-ready-banner{display:flex;align-items:center;gap:11px;margin:15px 0 4px;padding:13px;border:1px solid #d8eadc;border-radius:13px;background:linear-gradient(110deg,#f1f9f2,#f8fbf8);color:#3f7850}
+.order-ready-icon{width:34px;height:34px;flex:0 0 auto;border-radius:11px;background:#dcefe0;display:grid;place-items:center}
+.order-ready-banner b,.order-ready-banner small{display:block}
+.order-ready-banner b{font-size:11px;font-weight:900}
+.order-ready-banner small{margin-top:4px;color:#72917a;font-size:9px;line-height:1.6}
+@media(max-width:760px){.order-filters{margin:0 -1px 2px;padding-bottom:8px}.order-filter{padding:8px 10px;font-size:9px}.order-ready-banner{padding:11px}}
