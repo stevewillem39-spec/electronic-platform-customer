@@ -421,14 +421,6 @@ export default function App() {
                 </div>
                 <div className="orders-list">
                   {orders.map(order => {
-                    const steps = [
-                      { key: 'pending', label: 'قيد المراجعة' },
-                      { key: 'accepted', label: 'تم القبول' },
-                      { key: 'preparing', label: 'قيد التجهيز' },
-                      { key: 'ready', label: 'جاهز للاستلام' },
-                      { key: 'received', label: 'تم الاستلام' }
-                    ]
-                    const currentStep = steps.findIndex(step => step.key === order.status)
                     const cancelled = order.status === 'cancelled'
                     const itemCount = (order.order_items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0)
                     return (
@@ -439,15 +431,6 @@ export default function App() {
                         </div>
                         {cancelled ? (
                           <div className="order-cancelled"><X size={17} /><span><b>تم إلغاء هذا الطلب</b><small>إذا كنت بحاجة للمساعدة، يرجى التواصل مع إدارة المنصة.</small></span></div>
-                        ) : (
-                          <div className="order-progress" aria-label={'مرحلة الطلب: ' + (statusLabels[order.status] || order.status)}>
-                            {steps.map((step, index) => (
-                              <div className={'progress-step' + (index < currentStep ? ' completed' : '') + (index === currentStep ? ' current' : '')} key={step.key}>
-                                <span className="progress-marker">{index < currentStep ? <Check size={12} /> : index + 1}</span>
-                                <small>{step.label}</small>
-                              </div>
-                            ))}
-                          </div>
                         )}
                         <div className="order-items-heading"><b>تفاصيل المنتجات</b><span>{itemCount} قطعة</span></div>
                         <div className="order-lines">{(order.order_items || []).map((item, index) => <div className="order-line" key={item.id || index}><span>{item.product_name} <b>× {item.quantity}</b></span><strong>{money(item.subtotal)}</strong></div>)}</div>
