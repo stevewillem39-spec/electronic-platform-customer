@@ -349,18 +349,51 @@ export default function App() {
           )}
 
           {page === 'orders' && (
-            loading ? <LoadingState /> : orders.length ? <div className="orders-list">
-              {orders.map(order => (
-                <article className="order-card" key={order.id}>
-                  <div className="order-top">
-                    <div><span className="order-number">طلب رقم {order.order_number}</span><small>{new Date(order.created_at).toLocaleString('ar-IQ')}</small></div>
-                    <span className={'order-status status-' + order.status}>{statusLabels[order.status] || order.status}</span>
-                  </div>
-                  <div className="order-lines">{(order.order_items || []).map(item => <div className="order-line" key={item.id}><span>{item.product_name} <b>× {item.quantity}</b></span><strong>{money(item.subtotal)}</strong></div>)}</div>
-                  <div className="order-total"><span>إجمالي الطلب</span><strong>{money(order.total)}</strong></div>
-                </article>
-              ))}
-            </div> : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
+            loading ? <LoadingState /> : orders.length ? (
+              <div className="orders-page">
+                <div className="orders-toolbar">
+                  <span><b>{orders.length}</b> طلبات مسجلة</span>
+                  <button className="outline-button" onClick={showOrders}><RefreshCw size={15} /> تحديث الطلبات</button>
+                </div>
+                <div className="orders-list">
+                  {orders.map(order => {
+                    const steps = [
+                      { key: 'pending', label: 'قيد المراجعة' },
+                      { key: 'accepted', label: 'تم القبول' },
+                      { key: 'preparing', label: 'قيد التجهيز' },
+                      { key: 'ready', label: 'جاهز للاستلام' },
+                      { key: 'received', label: 'تم الاستلام' }
+                    ]
+                    const currentStep = steps.findIndex(step => step.key === order.status)
+                    const cancelled = order.status === 'cancelled'
+                    const itemCount = (order.order_items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+                    return (
+                      <article className="order-card" key={order.id}>
+                        <div className="order-top">
+                          <div><span className="order-number">طلب رقم {order.order_number}</span><small>{new Date(order.created_at).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+                          <span className={'order-status status-' + order.status}>{statusLabels[order.status] || order.status}</span>
+                        </div>
+                        {cancelled ? (
+                          <div className="order-cancelled"><X size={17} /><span><b>تم إلغاء هذا الطلب</b><small>إذا كنت بحاجة للمساعدة، يرجى التواصل مع إدارة المنصة.</small></span></div>
+                        ) : (
+                          <div className="order-progress" aria-label={'مرحلة الطلب: ' + (statusLabels[order.status] || order.status)}>
+                            {steps.map((step, index) => (
+                              <div className={'progress-step' + (index < currentStep ? ' completed' : '') + (index === currentStep ? ' current' : '')} key={step.key}>
+                                <span className="progress-marker">{index < currentStep ? <Check size={12} /> : index + 1}</span>
+                                <small>{step.label}</small>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <div className="order-items-heading"><b>تفاصيل المنتجات</b><span>{itemCount} قطعة</span></div>
+                        <div className="order-lines">{(order.order_items || []).map((item, index) => <div className="order-line" key={item.id || index}><span>{item.product_name} <b>× {item.quantity}</b></span><strong>{money(item.subtotal)}</strong></div>)}</div>
+                        <div className="order-total"><span>إجمالي الطلب</span><strong>{money(order.total)}</strong></div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
           )}
 
           <footer className="store-footer">© المنصة الإلكترونية <span>•</span> تسوق بثقة</footer>
