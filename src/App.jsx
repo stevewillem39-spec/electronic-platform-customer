@@ -4,7 +4,7 @@ import {
   ArrowLeft, BadgeCheck, Check, ChevronLeft, CreditCard, Heart,
   Home, LogOut, Minus, Package, Plus, Search, ShieldCheck,
   ShoppingBag, ShoppingCart, SlidersHorizontal, Sparkles, Truck,
-  X, RefreshCw, ClipboardList, MapPin, Phone, UserRound, Trash2
+  X, RefreshCw, ClipboardList, MapPin, Phone, UserRound, Trash2, Bell
 } from 'lucide-react'
 
 const supabase = createClient(
@@ -13,6 +13,13 @@ const supabase = createClient(
 )
 
 const money = value => new Intl.NumberFormat('ar-IQ').format(Number(value || 0)) + ' د.ع'
+
+function urlBase64ToUint8Array(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4)
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = atob(base64)
+  return Uint8Array.from(raw, char => char.charCodeAt(0))
+}
 const statusLabels = {
   pending: 'بانتظار الموافقة',
   accepted: 'تم قبول الطلب',
@@ -28,6 +35,8 @@ export default function App() {
   const [page, setPage] = useState('login')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
   const [products, setProducts] = useState([])
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [favorites, setFavorites] = useState(() => {
@@ -51,6 +60,12 @@ export default function App() {
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [notes, setNotes] = useState('')
+
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {})
+    }
+  }, [])
 
   async function api(action, payload = {}, accessToken = token) {
     const { data, error } = await supabase.functions.invoke('customer-api', {
@@ -92,6 +107,12 @@ export default function App() {
         return [{ ...latest, quantity }]
       }))
       setToken(accessToken)
+      if ('serviceWorker' in navigator && 'Notification' in window) {
+        navigator.serviceWorker.ready.then(async registration => {
+          const subscription = await registration.pushManager.getSubscription()
+          setPushEnabled(Boolean(subscription && Notification.permission === 'granted'))
+        }).catch(() => {})
+      }
       setCategories(categoryData.categories || [])
       setProducts(latestProducts)
       setPage('shop')
@@ -183,6 +204,7 @@ export default function App() {
 
   function logout() {
     setToken('')
+    setPushEnabled(false)
     setCardNumber('')
     setCart([])
     setOrders([])
@@ -190,6 +212,44 @@ export default function App() {
     setCategories([])
     setPage('login')
     setMessage('')
+  }
+
+  async function enablePushNotifications() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setMessage('هذا المتصفح لا يدعم إشعارات الهاتف.')
+      return
+    }
+    setPushBusy(true)
+    setMessage('')
+    try {
+      let permission = Notification.permission
+      if (permission !== 'granted') permission = await Notification.requestPermission()
+      if (permission !== 'granted') throw new Error('لم يتم السماح بإشعارات المنصة. فعّلها من إعدادات الموقع في المتصفح.')
+      const registration = await navigator.serviceWorker.register('/service-worker.js')
+      const { data: keyData, error: keyError } = await supabase.functions.invoke('push-notifications', {
+        body: { action: 'public_key' },
+        headers: { Authorization: 'Bearer ' + token }
+      })
+      if (keyError || !keyData?.success || !keyData?.public_key) throw new Error(keyData?.error || 'تعذر تهيئة خدمة الإشعارات.')
+      let subscription = await registration.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.public_key)
+        })
+      }
+      const { data, error } = await supabase.functions.invoke('push-notifications', {
+        body: { action: 'subscribe', subscription: subscription.toJSON() },
+        headers: { Authorization: 'Bearer ' + token }
+      })
+      if (error || !data?.success) throw new Error(data?.error || 'تعذر حفظ اشتراك الإشعارات.')
+      setPushEnabled(true)
+      setMessage('تم تفعيل إشعارات الطلبات على هذا الجهاز.')
+    } catch (error) {
+      setMessage(error.message || 'تعذر تفعيل الإشعارات حالياً.')
+    } finally {
+      setPushBusy(false)
+    }
   }
 
   const visibleProducts = useMemo(() => products.filter(product => {
@@ -271,6 +331,9 @@ export default function App() {
               <p>{page === 'shop' ? 'اختر ما تحتاجه وأضفه إلى سلتك بكل سهولة.' : page === 'cart' ? 'راجع المنتجات وبيانات الاستلام قبل تأكيد الطلب.' : page === 'favorites' ? 'احتفظ بالمنتجات التي أعجبتك للعودة إليها بسهولة.' : 'تابع حالة طلباتك وتفاصيلها في أي وقت.'}</p>
             </div>
             <div className="heading-actions">
+              <button className="outline-button" onClick={enablePushNotifications} disabled={pushBusy || pushEnabled}>
+                <Bell size={16} /> {pushBusy ? 'جارٍ التفعيل...' : pushEnabled ? 'الإشعارات مفعّلة' : 'تفعيل إشعارات الطلبات'}
+              </button>
               <button className="outline-button" onClick={() => refreshProducts('')}><RefreshCw size={16} /> تحديث المنتجات</button>
             </div>
           </section>
