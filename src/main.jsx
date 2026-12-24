@@ -1,7 +1,7 @@
-
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './style.css'
+import './gallery-premium.css'
 
 function showError(error) {
   document.body.innerHTML = `
