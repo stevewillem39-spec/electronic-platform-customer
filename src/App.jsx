@@ -67,31 +67,13 @@ export default function App() {
 
   async function withPrimaryProductImages(list) {
     const items = Array.isArray(list) ? list : []
-    const ids = items.map(product => product.id).filter(Boolean)
-    if (!ids.length) return items
-    try {
-      const { data, error } = await supabase
-        .from('product_images')
-        .select('product_id, image_url, is_primary, sort_order')
-        .in('product_id', ids)
-        .eq('license_status', 'verified')
-        .order('is_primary', { ascending: false })
-        .order('sort_order', { ascending: true })
-      if (error) throw error
-      const primaryByProduct = new Map()
-      for (const row of data || []) {
-        if (row.image_url && !primaryByProduct.has(row.product_id)) {
-          primaryByProduct.set(row.product_id, row.image_url)
-        }
-      }
-      return items.map(product => ({
+    return items.map(product => {
+      const images = Array.isArray(product.product_images) ? product.product_images : []
+      return {
         ...product,
-        image_url: product.image_url || primaryByProduct.get(product.id) || null
-      }))
-    } catch (error) {
-      console.error('تعذر تحميل صور الكتالوج الإضافية:', error)
-      return items
-    }
+        image_url: product.image_url || images[0]?.image_url || null
+      }
+    })
   }
 
   useEffect(() => {
@@ -105,29 +87,14 @@ export default function App() {
       }
       setGalleryIndex(0)
       setGalleryExpanded(false)
-      const fallback = selectedProduct.image_url
-        ? [{ id: 'main-image', image_url: selectedProduct.image_url, color: null, is_primary: true, sort_order: 0 }]
+      const rows = Array.isArray(selectedProduct.product_images)
+        ? selectedProduct.product_images.filter(row => row?.image_url)
         : []
-      setProductGallery(fallback)
-      try {
-        const { data, error } = await supabase
-          .from('product_images')
-          .select('id, color, image_url, sort_order, is_primary')
-          .eq('product_id', selectedProduct.id)
-          .eq('license_status', 'verified')
-          .order('is_primary', { ascending: false })
-          .order('sort_order', { ascending: true })
-        if (error) throw error
-        if (!active) return
-        const rows = (data || []).filter(row => row.image_url)
-        const combined = [...rows]
-        if (selectedProduct.image_url && !combined.some(row => row.image_url === selectedProduct.image_url)) {
-          combined.unshift(fallback[0])
-        }
-        setProductGallery(combined)
-      } catch {
-        if (active) setProductGallery(fallback)
+      const combined = [...rows]
+      if (selectedProduct.image_url && !combined.some(row => row.image_url === selectedProduct.image_url)) {
+        combined.unshift({ id: 'main-image', image_url: selectedProduct.image_url, color: null, is_primary: true, sort_order: 0 })
       }
+      setProductGallery(combined)
     }
     loadProductGallery()
     return () => { active = false }
