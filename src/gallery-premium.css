@@ -1,0 +1,96 @@
+/* Premium product gallery refinement */
+.product-modal{border:1px solid #e8dfcc;background:#fffdf9}
+.product-gallery{
+  position:relative;
+  isolation:isolate;
+  min-height:390px;
+  padding:20px;
+  background:
+    radial-gradient(ellipse at 50% 42%,#fff 0,#f8f7f3 47%,#e9e5dc 100%);
+}
+.product-gallery:before{
+  content:"";
+  position:absolute;
+  inset:13px;
+  border:1px solid #d8c9a8;
+  border-radius:17px;
+  pointer-events:none;
+  opacity:.7;
+}
+.product-gallery:after{
+  content:"اسحب لمشاهدة بقية الصور";
+  position:absolute;
+  z-index:2;
+  bottom:14px;
+  right:50%;
+  transform:translateX(50%);
+  padding:5px 12px;
+  border:1px solid #e5dcc9;
+  border-radius:30px;
+  background:#fffdf1e8;
+  color:#8c744b;
+  font:700 9px 'Cairo',sans-serif;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.product-gallery img{
+  max-height:340px;
+  padding:27px;
+  filter:drop-shadow(0 18px 18px #17243b14);
+  transition:transform .35s ease,filter .35s ease;
+}
+.product-gallery img:active{transform:scale(.985)}
+.gallery-arrow{
+  width:39px;height:39px;
+  border-color:#d9c9a8;
+  background:#fffdf1ed;
+  color:#7e6335;
+  box-shadow:0 7px 18px #17243b18;
+  transition:transform .2s,background .2s,box-shadow .2s;
+}
+.gallery-arrow:hover{background:#f1e5cb;box-shadow:0 9px 22px #17243b22}
+.gallery-prev{right:20px}.gallery-next{left:20px}
+.gallery-dots{
+  bottom:43px;
+  gap:7px;
+  padding:8px 11px;
+  background:#17243bd9;
+  border:1px solid #ffffff45;
+}
+.gallery-dot{width:7px;height:7px;background:#ffffff9c}
+.gallery-dot.active{width:23px;background:#e2c27f}
+.gallery-counter{
+  right:20px;bottom:18px;
+  border:1px solid #ffffff40;
+  background:#17243be8;
+  padding:6px 10px;
+}
+.gallery-color{
+  top:20px;right:20px;
+  border:1px solid #e5d7b9;
+  background:#fffdf2ed;
+  color:#7b6136;
+}
+.product-modal-content{background:linear-gradient(160deg,#fff 0,#fffdf8 100%)}
+.product-modal-kicker{border:1px solid #eadfc8}
+.product-modal-price{letter-spacing:.2px}
+.gallery-lightbox{background:#0d1728f5}
+.gallery-lightbox img{filter:drop-shadow(0 20px 35px #0006)}
+.gallery-lightbox-close,.gallery-lightbox-arrow{
+  border-color:#d9c18e88;
+  background:#ffffff20;
+  backdrop-filter:blur(8px);
+}
+@media(max-width:600px){
+  .product-gallery{min-height:245px;height:245px;padding:12px}
+  .product-gallery:before{inset:8px;border-radius:13px}
+  .product-gallery:after{bottom:10px;font-size:8px;padding:4px 9px}
+  .product-gallery img{min-height:205px;max-height:215px;padding:19px}
+  .gallery-prev{right:13px}.gallery-next{left:13px}
+  .gallery-dots{bottom:35px;padding:6px 9px}
+  .gallery-counter{right:13px;bottom:13px;font-size:8px}
+  .gallery-color{top:14px;right:14px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .product-gallery img,.gallery-arrow{transition:none}
+}
