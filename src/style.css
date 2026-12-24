@@ -260,3 +260,5 @@
 .gallery-lightbox-next{left:18px}
 .gallery-lightbox-next svg{transform:rotate(180deg)}
 @media(max-width:760px){.product-gallery{min-height:220px}.product-gallery img{min-height:220px;max-height:330px;padding:12px}.gallery-arrow{width:32px;height:32px}.gallery-prev{right:9px}.gallery-next{left:9px}.gallery-lightbox{padding:15px}.gallery-lightbox img{max-width:96vw;max-height:84vh}}
+
+.product-gallery .product-modal-image-fallback.visible{display:grid;position:relative;inset:auto;min-height:220px;width:100%;}
