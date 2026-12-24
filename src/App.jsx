@@ -529,7 +529,7 @@ export default function App() {
                   </>}
                   {productGallery[galleryIndex]?.color && <span className="gallery-color">{productGallery[galleryIndex].color}</span>}
                 </>
-              ) : <div className="product-modal-image-fallback"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>}
+              ) : <div className="product-modal-image-fallback visible"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>}
             </div>
             <div className="product-modal-content">
               <span className="product-modal-kicker">تفاصيل المنتج</span>
