@@ -39,6 +39,9 @@ export default function App() {
   const [pushBusy, setPushBusy] = useState(false)
   const [products, setProducts] = useState([])
   const [selectedProduct, setSelectedProduct] = useState(null)
+  const [productGallery, setProductGallery] = useState([])
+  const [galleryIndex, setGalleryIndex] = useState(0)
+  const [galleryExpanded, setGalleryExpanded] = useState(false)
   const [favorites, setFavorites] = useState(() => {
     try { return JSON.parse(localStorage.getItem('customer-favorites') || '[]') } catch { return [] }
   })
@@ -61,6 +64,57 @@ export default function App() {
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [notes, setNotes] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function loadProductGallery() {
+      if (!selectedProduct?.id) {
+        setProductGallery([])
+        setGalleryIndex(0)
+        setGalleryExpanded(false)
+        return
+      }
+      setGalleryIndex(0)
+      setGalleryExpanded(false)
+      const fallback = selectedProduct.image_url
+        ? [{ id: 'main-image', image_url: selectedProduct.image_url, color: null, is_primary: true, sort_order: 0 }]
+        : []
+      setProductGallery(fallback)
+      try {
+        const { data, error } = await supabase
+          .from('product_images')
+          .select('id, color, image_url, sort_order, is_primary')
+          .eq('product_id', selectedProduct.id)
+          .order('sort_order', { ascending: true })
+        if (error) throw error
+        if (!active) return
+        const rows = (data || []).filter(row => row.image_url)
+        const combined = [...rows]
+        if (selectedProduct.image_url && !combined.some(row => row.image_url === selectedProduct.image_url)) {
+          combined.unshift(fallback[0])
+        }
+        setProductGallery(combined)
+      } catch {
+        if (active) setProductGallery(fallback)
+      }
+    }
+    loadProductGallery()
+    return () => { active = false }
+  }, [selectedProduct?.id])
+
+  function moveGallery(delta) {
+    setGalleryIndex(index => {
+      const count = productGallery.length
+      return count ? (index + delta + count) % count : 0
+    })
+  }
+
+  const galleryTouchStart = event => { event.currentTarget.dataset.touchX = String(event.touches[0].clientX) }
+  const galleryTouchEnd = event => {
+    const start = Number(event.currentTarget.dataset.touchX || 0)
+    const delta = event.changedTouches[0].clientX - start
+    if (Math.abs(delta) > 45) moveGallery(delta < 0 ? 1 : -1)
+  }
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -461,9 +515,21 @@ export default function App() {
           <section className="product-modal" role="dialog" aria-modal="true" aria-label="تفاصيل المنتج" onClick={event => event.stopPropagation()}>
             <button className={favorites.includes(selectedProduct.id) ? "product-modal-favorite is-favorite" : "product-modal-favorite"} onClick={() => toggleFavorite(selectedProduct)} aria-label="تبديل المفضلة"><Heart size={19} fill={favorites.includes(selectedProduct.id) ? "currentColor" : "none"} /></button>
             <button className="product-modal-close" onClick={() => setSelectedProduct(null)} aria-label="إغلاق"><X size={19} /></button>
-            <div className="product-modal-image">
-              {selectedProduct.image_url && <img src={selectedProduct.image_url} alt={selectedProduct.name} onError={event => event.currentTarget.parentElement.classList.add('image-failed')} />}
-              <div className="product-modal-image-fallback"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>
+            <div className="product-modal-image product-gallery" onTouchStart={galleryTouchStart} onTouchEnd={galleryTouchEnd}>
+              {productGallery.length > 0 ? (
+                <>
+                  <img src={productGallery[galleryIndex]?.image_url} alt={selectedProduct.name + ' - صورة ' + (galleryIndex + 1)} onClick={() => setGalleryExpanded(true)} onError={event => event.currentTarget.parentElement.classList.add('image-failed')} />
+                  {productGallery.length > 1 && <>
+                    <button className="gallery-arrow gallery-prev" onClick={() => moveGallery(-1)} aria-label="الصورة السابقة"><ChevronLeft size={20} /></button>
+                    <button className="gallery-arrow gallery-next" onClick={() => moveGallery(1)} aria-label="الصورة التالية"><ChevronLeft size={20} /></button>
+                    <div className="gallery-dots" aria-label="مؤشر الصور">
+                      {productGallery.map((image, index) => <button key={image.id || index} className={index === galleryIndex ? 'gallery-dot active' : 'gallery-dot'} onClick={() => setGalleryIndex(index)} aria-label={'عرض الصورة ' + (index + 1)} />)}
+                    </div>
+                    <span className="gallery-counter">{galleryIndex + 1} / {productGallery.length}</span>
+                  </>}
+                  {productGallery[galleryIndex]?.color && <span className="gallery-color">{productGallery[galleryIndex].color}</span>}
+                </>
+              ) : <div className="product-modal-image-fallback"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>}
             </div>
             <div className="product-modal-content">
               <span className="product-modal-kicker">تفاصيل المنتج</span>
@@ -479,6 +545,17 @@ export default function App() {
               </button>
             </div>
           </section>
+        </div>
+      )}
+
+      {galleryExpanded && productGallery[galleryIndex] && (
+        <div className="gallery-lightbox" onClick={() => setGalleryExpanded(false)}>
+          <button className="gallery-lightbox-close" onClick={() => setGalleryExpanded(false)} aria-label="إغلاق"><X size={22} /></button>
+          <img src={productGallery[galleryIndex].image_url} alt={selectedProduct?.name || 'صورة المنتج'} onClick={event => event.stopPropagation()} />
+          {productGallery.length > 1 && <>
+            <button className="gallery-lightbox-arrow gallery-lightbox-prev" onClick={event => { event.stopPropagation(); moveGallery(-1) }} aria-label="الصورة السابقة"><ChevronLeft size={25} /></button>
+            <button className="gallery-lightbox-arrow gallery-lightbox-next" onClick={event => { event.stopPropagation(); moveGallery(1) }} aria-label="الصورة التالية"><ChevronLeft size={25} /></button>
+          </>}
         </div>
       )}
 
