@@ -65,6 +65,35 @@ export default function App() {
   const [customerAddress, setCustomerAddress] = useState('')
   const [notes, setNotes] = useState('')
 
+  async function withPrimaryProductImages(list) {
+    const items = Array.isArray(list) ? list : []
+    const ids = items.map(product => product.id).filter(Boolean)
+    if (!ids.length) return items
+    try {
+      const { data, error } = await supabase
+        .from('product_images')
+        .select('product_id, image_url, is_primary, sort_order')
+        .in('product_id', ids)
+        .eq('license_status', 'verified')
+        .order('is_primary', { ascending: false })
+        .order('sort_order', { ascending: true })
+      if (error) throw error
+      const primaryByProduct = new Map()
+      for (const row of data || []) {
+        if (row.image_url && !primaryByProduct.has(row.product_id)) {
+          primaryByProduct.set(row.product_id, row.image_url)
+        }
+      }
+      return items.map(product => ({
+        ...product,
+        image_url: product.image_url || primaryByProduct.get(product.id) || null
+      }))
+    } catch (error) {
+      console.error('تعذر تحميل صور الكتالوج الإضافية:', error)
+      return items
+    }
+  }
+
   useEffect(() => {
     let active = true
     async function loadProductGallery() {
@@ -85,6 +114,8 @@ export default function App() {
           .from('product_images')
           .select('id, color, image_url, sort_order, is_primary')
           .eq('product_id', selectedProduct.id)
+          .eq('license_status', 'verified')
+          .order('is_primary', { ascending: false })
           .order('sort_order', { ascending: true })
         if (error) throw error
         if (!active) return
@@ -149,7 +180,7 @@ export default function App() {
         api('categories', {}, accessToken),
         api('products', {}, accessToken)
       ])
-      const latestProducts = productData.products || []
+      const latestProducts = await withPrimaryProductImages(productData.products || [])
       let adjustedCart = false
       setCart(current => current.flatMap(item => {
         const latest = latestProducts.find(product => product.id === item.id)
@@ -183,7 +214,7 @@ export default function App() {
     setLoading(true)
     try {
       const data = await api('products', nextCategory ? { category_id: nextCategory } : {})
-      setProducts(data.products || [])
+      setProducts(await withPrimaryProductImages(data.products || []))
       setCategoryId(nextCategory)
     } catch (error) {
       setMessage(error.message)
