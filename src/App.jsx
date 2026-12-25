@@ -14,6 +14,19 @@ const supabase = createClient(
 
 const money = value => new Intl.NumberFormat('ar-IQ').format(Number(value || 0)) + ' د.ع'
 
+function normalizeSearchText(value) {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
 function urlBase64ToUint8Array(value) {
   const padding = '='.repeat((4 - value.length % 4) % 4)
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
@@ -347,9 +360,24 @@ export default function App() {
     const filtered = products.filter(product => {
       if (page === 'favorites' && !favorites.includes(product.id)) return false
       if (availableOnly && Number(product.available_stock) < 1) return false
-      const term = search.trim().toLowerCase()
-      return !term || [product.name, product.model_number, product.sku]
-        .filter(Boolean).join(' ').toLowerCase().includes(term)
+      const terms = normalizeSearchText(search).split(/\s+/).filter(Boolean)
+      if (!terms.length) return true
+      const specificationText = product.specifications && typeof product.specifications === 'object'
+        ? Object.entries(product.specifications).flatMap(([key, value]) => [key, value]).join(' ')
+        : ''
+      const searchable = normalizeSearchText([
+        product.name,
+        product.model_number,
+        product.sku,
+        product.brand,
+        product.brand_name,
+        product.category_name,
+        product.category?.name,
+        product.categories?.name,
+        Array.isArray(product.colors) ? product.colors.join(' ') : product.colors,
+        specificationText
+      ].filter(Boolean).join(' '))
+      return terms.every(term => searchable.includes(term))
     })
     return [...filtered].sort((a, b) => {
       if (sortOrder === 'price-asc') return Number(a.selling_price || 0) - Number(b.selling_price || 0)
