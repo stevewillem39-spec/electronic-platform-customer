@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 
 
 /* 2026 visual refresh — customer storefront */
@@ -104,7 +105,6 @@ body{background:var(--canvas);color:#17243c}
 
 /* Foundational responsive UI system */
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 :root{font-family:'Cairo',Tahoma,Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--ink:#17243c;--muted:#78849a;--line:#e8edf3;--navy:#101c35;--navy2:#1a3153;--gold:#c9a45c;--paper:#fff;--canvas:#f4f6fa}
 *{box-sizing:border-box}
 html{min-width:320px;scroll-behavior:smooth}
