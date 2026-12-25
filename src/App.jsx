@@ -45,6 +45,8 @@ export default function App() {
   const [favorites, setFavorites] = useState(() => {
     try { return JSON.parse(localStorage.getItem('customer-favorites') || '[]') } catch { return [] }
   })
+  const [compareIds, setCompareIds] = useState([])
+  const [showCompare, setShowCompare] = useState(false)
   useEffect(() => {
     try { localStorage.setItem('customer-favorites', JSON.stringify(favorites)) } catch {}
   }, [favorites])
@@ -233,6 +235,17 @@ export default function App() {
     setFavorites(current => current.includes(product.id) ? current.filter(id => id !== product.id) : [...current, product.id])
   }
 
+  function toggleCompare(product) {
+    setCompareIds(current => {
+      if (current.includes(product.id)) return current.filter(id => id !== product.id)
+      if (current.length >= 3) {
+        setMessage('يمكنك مقارنة ثلاثة منتجات كحد أقصى في الوقت نفسه.')
+        return current
+      }
+      return [...current, product.id]
+    })
+  }
+
   function addToCart(product) {
     if (Number(product.available_stock) < 1) return
     setCart(current => {
@@ -350,6 +363,11 @@ export default function App() {
   const total = cart.reduce((sum, item) => sum + Number(item.selling_price || 0) * item.quantity, 0)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const filteredOrders = orderFilter === 'all' ? orders : orders.filter(order => order.status === orderFilter)
+
+  const compareProducts = products.filter(product => compareIds.includes(product.id))
+  const compareSpecificationKeys = [...new Set(compareProducts.flatMap(product =>
+    Object.keys(product.specifications && typeof product.specifications === 'object' ? product.specifications : {})
+  ))]
 
   return (
     <div dir="rtl" className="app-shell">
@@ -469,7 +487,10 @@ export default function App() {
                         <h3>{product.name}</h3>
                         <div className="product-bottom">
                           <div><strong>{money(product.selling_price)}</strong><small>السعر النهائي</small></div>
-                          <button className="add-button" disabled={Number(product.available_stock) < 1} onClick={event => { event.stopPropagation(); addToCart(product) }} aria-label="أضف إلى السلة"><Plus size={20} /></button>
+                          <div className="product-card-actions">
+                            <button type="button" className={compareIds.includes(product.id) ? 'compare-card-button selected' : 'compare-card-button'} onClick={event => { event.stopPropagation(); toggleCompare(product) }} aria-pressed={compareIds.includes(product.id)}>{compareIds.includes(product.id) ? 'تمت الإضافة' : 'قارن'}</button>
+                            <button className="add-button" disabled={Number(product.available_stock) < 1} onClick={event => { event.stopPropagation(); addToCart(product) }} aria-label="أضف إلى السلة"><Plus size={20} /></button>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -545,6 +566,15 @@ export default function App() {
             ) : <EmptyState title="لا توجد طلبات حتى الآن" detail="عندما تؤكد طلبك سيظهر هنا لتتمكن من متابعة حالته." action={() => setPage('shop')} actionText="ابدأ التسوق" />
           )}
 
+          {compareProducts.length > 0 && (
+            <div className="compare-tray">
+              <div><b>مقارنة المنتجات</b><span>{compareProducts.length} من 3 منتجات</span></div>
+              <div className="compare-tray-actions">
+                <button type="button" className="compare-clear" onClick={() => { setCompareIds([]); setShowCompare(false) }}>مسح</button>
+                <button type="button" className="compare-open" disabled={compareProducts.length < 2} onClick={() => setShowCompare(true)}>قارن الآن</button>
+              </div>
+            </div>
+          )}
           <footer className="store-footer">© المنصة الإلكترونية <span>•</span> تسوق بثقة</footer>
         </main>
       )}
@@ -600,6 +630,44 @@ export default function App() {
                 <ShoppingCart size={18} /> أضف إلى السلة
               </button>
             </div>
+          </section>
+        </div>
+      )}
+
+      {showCompare && compareProducts.length > 1 && (
+        <div className="product-modal-backdrop compare-backdrop" onClick={() => setShowCompare(false)}>
+          <section className="compare-modal" role="dialog" aria-modal="true" aria-label="مقارنة المنتجات" onClick={event => event.stopPropagation()}>
+            <div className="compare-modal-heading">
+              <div><span>مقارنة مباشرة</span><h2>اختر الأنسب لك</h2></div>
+              <button className="product-modal-close" onClick={() => setShowCompare(false)} aria-label="إغلاق"><X size={19} /></button>
+            </div>
+            <div className="compare-table-wrap">
+              <table className="compare-table">
+                <thead><tr>
+                  <th>المواصفة</th>
+                  {compareProducts.map(product => <th key={product.id}>
+                    <div className="compare-product-head">
+                      {product.image_url ? <img src={product.image_url} alt={product.name} /> : <span className="compare-image-empty"><Package size={22} /></span>}
+                      <b>{product.name}</b>
+                      <button type="button" onClick={() => toggleCompare(product)}>إزالة</button>
+                    </div>
+                  </th>)}
+                </tr></thead>
+                <tbody>
+                  <tr><th>السعر</th>{compareProducts.map(product => <td key={product.id}><strong className="compare-price">{money(product.selling_price)}</strong></td>)}</tr>
+                  <tr><th>الموديل</th>{compareProducts.map(product => <td key={product.id}>{product.model_number || '—'}</td>)}</tr>
+                  <tr><th>رمز المنتج</th>{compareProducts.map(product => <td key={product.id}>{product.sku || '—'}</td>)}</tr>
+                  <tr><th>التوفر</th>{compareProducts.map(product => <td key={product.id}><span className={Number(product.available_stock) > 0 ? 'compare-available' : 'compare-unavailable'}>{Number(product.available_stock) > 0 ? 'متوفر (' + product.available_stock + ')' : 'نفد المخزون'}</span></td>)}</tr>
+                  <tr><th>الألوان</th>{compareProducts.map(product => <td key={product.id}>{Array.isArray(product.colors) && product.colors.length ? product.colors.join('، ') : '—'}</td>)}</tr>
+                  {compareSpecificationKeys.map(key => <tr key={key}><th>{key}</th>{compareProducts.map(product => {
+                    const value = product.specifications && typeof product.specifications === 'object' ? product.specifications[key] : null
+                    return <td key={product.id}>{value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value)}</td>
+                  })}</tr>)}
+                  <tr><th>الإجراء</th>{compareProducts.map(product => <td key={product.id}><button className="compare-add-cart" disabled={Number(product.available_stock) < 1} onClick={() => { addToCart(product); setShowCompare(false) }}>أضف إلى السلة</button></td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="compare-note">تُعرض المقارنة اعتماداً على المعلومات المسجلة لهذا المنتج في الكتالوج.</p>
           </section>
         </div>
       )}
