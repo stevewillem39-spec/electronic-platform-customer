@@ -90,10 +90,17 @@ export default function App() {
       setGalleryIndex(0)
       setGalleryExpanded(false)
       const rows = Array.isArray(selectedProduct.product_images)
-        ? selectedProduct.product_images.filter(row => row?.image_url)
+        ? [...selectedProduct.product_images]
+          .filter(row => row?.image_url)
+          .sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)) || Number(a.sort_order || 0) - Number(b.sort_order || 0))
         : []
-      const combined = [...rows]
-      if (selectedProduct.image_url && !combined.some(row => row.image_url === selectedProduct.image_url)) {
+      const seen = new Set()
+      const combined = rows.filter(row => {
+        if (seen.has(row.image_url)) return false
+        seen.add(row.image_url)
+        return true
+      })
+      if (selectedProduct.image_url && !seen.has(selectedProduct.image_url)) {
         combined.unshift({ id: 'main-image', image_url: selectedProduct.image_url, color: null, is_primary: true, sort_order: 0 })
       }
       setProductGallery(combined)
@@ -108,6 +115,22 @@ export default function App() {
       return count ? (index + delta + count) % count : 0
     })
   }
+
+  useEffect(() => {
+    if (!selectedProduct) return
+    const onGalleryKey = event => {
+      if (event.key === 'Escape') {
+        setGalleryExpanded(false)
+        setSelectedProduct(null)
+      } else if (event.key === 'ArrowRight') {
+        setGalleryIndex(index => productGallery.length ? (index + 1) % productGallery.length : 0)
+      } else if (event.key === 'ArrowLeft') {
+        setGalleryIndex(index => productGallery.length ? (index - 1 + productGallery.length) % productGallery.length : 0)
+      }
+    }
+    window.addEventListener('keydown', onGalleryKey)
+    return () => window.removeEventListener('keydown', onGalleryKey)
+  }, [selectedProduct?.id, productGallery.length])
 
   const galleryTouchStart = event => { event.currentTarget.dataset.touchX = String(event.touches[0].clientX) }
   const galleryTouchEnd = event => {
@@ -543,6 +566,22 @@ export default function App() {
                 </>
               ) : <div className="product-modal-image-fallback visible"><Package size={58} /><small>صورة المنتج غير متاحة حالياً</small></div>}
             </div>
+            {productGallery.length > 1 && (
+              <div className="gallery-thumbnails" aria-label="صور المنتج المصغرة">
+                {productGallery.map((image, index) => (
+                  <button
+                    type="button"
+                    key={image.id || image.image_url || index}
+                    className={index === galleryIndex ? 'gallery-thumbnail active' : 'gallery-thumbnail'}
+                    onClick={() => setGalleryIndex(index)}
+                    aria-label={`اختيار الصورة ${index + 1}`}
+                    aria-pressed={index === galleryIndex}
+                  >
+                    <img src={image.image_url} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="product-modal-content">
               <span className="product-modal-kicker">تفاصيل المنتج</span>
               <h2>{selectedProduct.name}</h2>
