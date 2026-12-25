@@ -364,3 +364,42 @@ button:focus-visible,.tab:focus-visible,.category-chip:focus-visible{outline:3px
  .product-card-actions{gap:5px}
  .compare-card-button{padding:0 7px;font-size:10px}
 }
+
+
+/* Phase 1 — storefront accessibility and responsive polish */
+:root{--store-focus:0 0 0 3px #c9a45c35}
+:focus-visible{outline:3px solid #c5a45f!important;outline-offset:2px}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+::selection{background:#e9d7aa;color:#17243c}
+button:disabled{cursor:not-allowed}
+.login-card,.checkout-card,.cart-items,.order-card{transition:border-color .18s,box-shadow .18s}
+.login-card:focus-within,.checkout-card:focus-within{border-color:#e2d2ad}
+.input-wrap:focus-within,.checkout-input:focus-within,.search-box:focus-within{box-shadow:var(--store-focus)}
+.input-wrap input:focus,.checkout-input input:focus,.search-box input:focus{outline:0}
+.primary-button:focus-visible,.confirm-button:focus-visible,.add-button:focus-visible,.outline-button:focus-visible,.filter-button:focus-visible,.tab:focus-visible,.category-chip:focus-visible{outline-color:#b58d42!important;outline-offset:3px}
+.product-card:focus-within{border-color:#d8c49b;box-shadow:0 10px 26px #17243c12}
+.product-image img{max-width:100%}
+.store-container,.login-layout{min-width:0}
+.cart-layout>*{min-width:0}
+.compare-modal,.compare-table-wrap{overscroll-behavior:contain}
+@media(max-width:760px){
+ .login-layout{padding:24px 15px 42px;gap:18px}
+ .login-card{padding:24px 19px;border-radius:21px}
+ .welcome-panel{padding:26px 21px;border-radius:21px}
+ .store-container{padding:22px 14px 48px}
+ .product-grid{gap:11px}
+ .product-card{border-radius:16px}
+ .product-info{padding:11px}
+ .cart-layout{gap:13px}
+ .checkout-card{padding:17px}
+}
+@media(max-width:380px){
+ .login-card{padding:20px 15px}
+ .store-container{padding-inline:11px}
+ .product-grid{gap:8px}
+ .product-info h3{font-size:11px}
+ .product-bottom strong{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .login-card,.checkout-card,.cart-items,.order-card,.product-card,.product-image img{transition:none!important}
+}
