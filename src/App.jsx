@@ -51,6 +51,8 @@ export default function App() {
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
   const [search, setSearch] = useState('')
+  const [sortOrder, setSortOrder] = useState('featured')
+  const [availableOnly, setAvailableOnly] = useState(false)
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem('customer-cart') || '[]') } catch { return [] }
   })
@@ -305,12 +307,22 @@ export default function App() {
     }
   }
 
-  const visibleProducts = useMemo(() => products.filter(product => {
-    if (page === 'favorites' && !favorites.includes(product.id)) return false
-    const term = search.trim().toLowerCase()
-    return !term || [product.name, product.model_number, product.sku]
-      .filter(Boolean).join(' ').toLowerCase().includes(term)
-  }), [products, search, favorites, page])
+  const visibleProducts = useMemo(() => {
+    const filtered = products.filter(product => {
+      if (page === 'favorites' && !favorites.includes(product.id)) return false
+      if (availableOnly && Number(product.available_stock) < 1) return false
+      const term = search.trim().toLowerCase()
+      return !term || [product.name, product.model_number, product.sku]
+        .filter(Boolean).join(' ').toLowerCase().includes(term)
+    })
+    return [...filtered].sort((a, b) => {
+      if (sortOrder === 'price-asc') return Number(a.selling_price || 0) - Number(b.selling_price || 0)
+      if (sortOrder === 'price-desc') return Number(b.selling_price || 0) - Number(a.selling_price || 0)
+      if (sortOrder === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'ar')
+      if (sortOrder === 'stock') return Number(b.available_stock || 0) - Number(a.available_stock || 0)
+      return 0
+    })
+  }, [products, search, favorites, page, sortOrder, availableOnly])
 
   const total = cart.reduce((sum, item) => sum + Number(item.selling_price || 0) * item.quantity, 0)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
@@ -405,7 +417,9 @@ export default function App() {
             <>
               {page === 'shop' && <div className="catalog-toolbar">
                 <div className="search-box"><Search size={19} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن منتج أو موديل أو رمز..." /></div>
-                <button className="filter-button" onClick={() => refreshProducts('')}><SlidersHorizontal size={17} /> كل المنتجات</button>
+                <select className="catalog-select" value={sortOrder} onChange={event => setSortOrder(event.target.value)} aria-label="ترتيب المنتجات"><option value="featured">الترتيب الافتراضي</option><option value="price-asc">السعر: من الأقل</option><option value="price-desc">السعر: من الأعلى</option><option value="name">الاسم: أبجدياً</option><option value="stock">الأكثر توفراً</option></select>
+                <label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} /> المتوفر فقط</label>
+                <button className="filter-button" onClick={() => { setSearch(''); setSortOrder('featured'); setAvailableOnly(false); refreshProducts('') }}><SlidersHorizontal size={17} /> إعادة ضبط</button>
               </div>}
               {page === 'shop' && categories.length > 0 && <div className="category-row">
                 <button className={!categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts('')}>الكل</button>
