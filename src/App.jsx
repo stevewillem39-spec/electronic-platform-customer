@@ -438,16 +438,21 @@ export default function App() {
 
           {(page === 'shop' || page === 'favorites') && (
             <>
-              {page === 'shop' && <div className="catalog-toolbar">
-                <div className="search-box"><Search size={19} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن منتج أو موديل أو رمز..." /></div>
-                <select className="catalog-select" value={sortOrder} onChange={event => setSortOrder(event.target.value)} aria-label="ترتيب المنتجات"><option value="featured">الترتيب الافتراضي</option><option value="price-asc">السعر: من الأقل</option><option value="price-desc">السعر: من الأعلى</option><option value="name">الاسم: أبجدياً</option><option value="stock">الأكثر توفراً</option></select>
-                <label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} /> المتوفر فقط</label>
-                <button className="filter-button" onClick={() => { setSearch(''); setSortOrder('featured'); setAvailableOnly(false); refreshProducts('') }}><SlidersHorizontal size={17} /> إعادة ضبط</button>
-              </div>}
-              {page === 'shop' && categories.length > 0 && <div className="category-row">
-                <button className={!categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts('')}>الكل</button>
-                {categories.map(category => <button key={category.id} className={categoryId === category.id ? 'category-chip selected' : 'category-chip'} onClick={() => refreshProducts(category.id)}>{category.name}</button>)}
-              </div>}
+              {page === 'shop' && (
+                <section className="storefront-home">
+                  <div className="storefront-search"><Search size={21}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن منتج أو ماركة..." aria-label="البحث عن منتج أو ماركة"/><button type="button" onClick={() => setSearch('')} aria-label="مسح البحث"><X size={17}/></button></div>
+                  {!search && !categoryId && products.filter(product => product.image_url).length > 0 && (
+                    <div className="storefront-banners" aria-label="منتجات مختارة">
+                      {products.filter(product => product.image_url).slice(0,3).map((product,index) => <button type="button" className={`storefront-banner storefront-banner-${index+1}`} key={product.id} onClick={() => setSelectedProduct(product)}><img src={product.image_url} alt="" loading="lazy"/><span className="storefront-banner-copy"><small>{['تسوق واكتشف','اختيارات مميزة','متوفر الآن'][index]}</small><b>{product.name}</b><strong>{money(product.selling_price)}</strong></span></button>)}
+                    </div>
+                  )}
+                  {categories.length > 0 && <section className="storefront-categories"><div className="storefront-section-heading"><h2>تسوق حسب الأقسام</h2><span>اكتشف ما يناسبك</span></div><div className="storefront-category-grid">
+                    <button type="button" className={!categoryId ? 'storefront-category active' : 'storefront-category'} onClick={() => refreshProducts('')}><span className="storefront-category-icon all"><Package size={25}/></span><b>كل المنتجات</b></button>
+                    {categories.slice(0,11).map((category,index) => <button type="button" key={category.id} className={categoryId === category.id ? 'storefront-category active' : 'storefront-category'} onClick={() => refreshProducts(category.id)}><span className={`storefront-category-icon tone-${index%6}`}><Package size={25}/></span><b>{category.name}</b></button>)}
+                  </div></section>}
+                  <div className="storefront-products-heading"><div><span>مختارة بعناية</span><h2>{categoryId ? categories.find(item => item.id === categoryId)?.name || 'منتجات القسم' : 'تسوق المنتجات'}</h2></div><div className="storefront-product-tools"><select className="catalog-select" value={sortOrder} onChange={event => setSortOrder(event.target.value)} aria-label="ترتيب المنتجات"><option value="featured">الأحدث والأبرز</option><option value="price-asc">السعر: الأقل أولاً</option><option value="price-desc">السعر: الأعلى أولاً</option><option value="name">الاسم أبجدياً</option><option value="stock">الأكثر توفراً</option></select><label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)}/> متوفر</label></div></div>
+                </section>
+              )}
               {loading ? <LoadingState /> : visibleProducts.length ? (
                 <div className="product-grid">
                   {visibleProducts.map(product => (
