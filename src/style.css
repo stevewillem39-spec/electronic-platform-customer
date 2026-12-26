@@ -364,3 +364,84 @@ button:focus-visible,.tab:focus-visible,.category-chip:focus-visible{outline:3px
  .product-card-actions{gap:5px}
  .compare-card-button{padding:0 7px;font-size:10px}
 }
+
+
+/* ── Modern teal storefront · December 2026 ── */
+:root{
+  --navy:#0b2938;--navy2:#124756;--gold:#c9a96a;--muted:#718691;
+  --line:#e1ebec;--paper:#fff;--canvas:#f3f8f8;
+  --store-teal:#0f8179;--store-teal-bright:#18a99b;--store-teal-soft:#e7f5f3
+}
+html,body,.app-shell{background:var(--canvas);color:#153744}
+.topbar{
+  background:radial-gradient(circle at 8% 0%,rgba(24,169,155,.22),transparent 34%),
+    linear-gradient(110deg,#092634 0%,#104353 58%,#12635d 100%);
+  box-shadow:0 12px 32px rgba(10,51,62,.16)
+}
+.brand-mark{box-shadow:0 9px 22px rgba(201,169,106,.22)}
+.verified-pill{border-color:rgba(143,225,215,.28);background:rgba(255,255,255,.09)}
+.welcome-panel{
+  background:radial-gradient(circle at 12% 10%,rgba(37,195,178,.24),transparent 31%),
+    radial-gradient(circle at 95% 100%,rgba(201,169,106,.16),transparent 34%),
+    linear-gradient(145deg,#0a2938,#124a56 62%,#13736b);
+  box-shadow:0 24px 55px rgba(10,51,62,.17)
+}
+.welcome-panel h1{color:#fff}
+.welcome-text{color:#d1e4e5}
+.feature-card{border-color:rgba(173,235,227,.2);background:rgba(255,255,255,.085)}
+.feature-card:hover{background:rgba(255,255,255,.14)}
+.login-card,.cart-items,.checkout-card,.order-card,.product-card{
+  border-color:#e1ebec;box-shadow:0 6px 20px rgba(13,54,66,.05)
+}
+.login-card{border-radius:25px}
+.login-emblem{background:linear-gradient(145deg,#d8eee9,#a7d9d0);box-shadow:0 9px 22px rgba(24,169,155,.18);color:#0b6e68}
+.login-heading h2,.store-heading h1,.section-title h2{color:#153b49}
+.input-wrap,.checkout-input{border-color:#dce8e9;background:#f7fbfa}
+.input-wrap:focus-within,.checkout-input:focus-within{
+  border-color:#43b8ad;background:#fff;box-shadow:0 0 0 4px rgba(24,169,155,.12)
+}
+.primary-button,.confirm-button,.compare-open,.compare-add-cart{
+  background:linear-gradient(110deg,#0e7e76,#18a99b);
+  border-color:#0e7e76;box-shadow:0 8px 19px rgba(15,129,121,.18)
+}
+.primary-button:hover:not(:disabled),.confirm-button:hover:not(:disabled),.compare-open:hover,.compare-add-cart:hover{
+  background:linear-gradient(110deg,#0a6c65,#10978b);box-shadow:0 12px 24px rgba(15,129,121,.23)
+}
+.outline-button,.filter-button{border-color:#dce8e9;color:#41636c}
+.outline-button:hover,.filter-button:hover{border-color:#8acbc4;background:#eff9f7;color:#087b72}
+.desktop-tabs{border-color:#e0ebeb;background:#fff}
+.tab.active{background:#0f8179;box-shadow:0 5px 13px rgba(15,129,121,.18)}
+.search-box{border-color:#dfe9e9}
+.search-box:focus-within{border-color:#43b8ad;box-shadow:0 0 0 4px rgba(24,169,155,.11)}
+.category-chip{border-color:#dfe9e9}
+.category-chip.selected{border-color:#68bfb5;background:#eaf8f6;color:#08746c;box-shadow:0 4px 12px rgba(24,169,155,.10)}
+.product-card{border-radius:20px;transition:transform .22s,box-shadow .22s,border-color .22s}
+.product-card:hover{border-color:#b8deda;box-shadow:0 18px 35px rgba(13,75,79,.10)}
+.product-image{background:linear-gradient(145deg,#fff,#eff7f6);border-bottom-color:#e6eeee}
+.product-info h3{color:#1a3d4a}
+.product-bottom strong{color:#0f8179}
+.add-button{background:#0f8179;box-shadow:0 6px 13px rgba(15,129,121,.18)}
+.add-button:hover:not(:disabled){background:#c9a96a}
+.cart-items,.checkout-card,.order-card{border-radius:19px}
+.total-row strong{color:#0f8179}
+.order-number{color:#174452}
+.order-card:hover{box-shadow:0 14px 28px rgba(13,75,79,.09)}
+.compare-card-button.selected{border-color:#68bfb5;background:#eaf8f6;color:#08746c}
+.compare-tray{border-color:#c8e4df;background:#f8fdfc}
+.compare-open{border-color:#0f8179;color:#fff}
+.compare-modal{border-color:#e1ebec}
+.compare-modal-heading span{color:#0f8179}
+.compare-price{color:#0f8179}
+.compare-table thead th:first-child,.compare-table tbody th{background:#f1f8f7}
+.compare-add-cart{color:#fff}
+.empty-state{border-color:#cbdedc;background:#fbfdfd}
+input[type=checkbox],input[type=radio]{accent-color:#0f9488}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid rgba(24,169,155,.26);outline-offset:2px
+}
+::selection{background:#b8e9e3;color:#103744}
+@media(max-width:760px){
+  .topbar{box-shadow:0 8px 22px rgba(10,51,62,.14)}
+  .product-card{border-radius:16px}
+  .login-card{border-radius:20px}
+}
